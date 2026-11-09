@@ -12,8 +12,8 @@ menunjukkan pengujiannya sungguh dilakukan, bukan disalin dari dugaan.
 
 | # | Kasus uji | Hasil yang diharapkan | Hasil nyata |
 | - | --------- | --------------------- | ----------- |
-| 1 | Login dengan email dan password benar | Halaman Beranda tampil | |
-| 2 | Login dengan password salah | Pesan "Email atau password salah" | |
+| 1 | Login dengan email dan password benar | Halaman Beranda tampil | Sesuai. Langsung masuk ke Beranda tanpa menekan apa pun; Chrome menawarkan menyimpan password |
+| 2 | Login dengan password salah | Pesan "Email atau password salah" | Sesuai. Pesan muncul, disertai kode asli `invalid-credential` di bawahnya |
 | 3 | Login dengan email berformat salah (mis. `salah@domain`) | Pesan "Format email belum benar" | Sesuai. Pesan muncul di bawah kolom, bingkai kolom menjadi merah |
 | 4 | Menekan Masuk dengan kedua kolom kosong | Kedua kolom menampilkan pesan masing-masing | Sesuai. Tiga pesan muncul sekaligus: "NIM atau email wajib diisi", "Password wajib diisi", "Ulangi password wajib diisi" |
 | 5 | Daftar memakai email yang sudah terdaftar | Pesan "Email sudah terdaftar. Silakan masuk." | Sesuai. Pesan muncul, disertai kode asli `email-already-in-use` di bawahnya (hanya tampil saat mode debug) |
@@ -39,3 +39,8 @@ oleh navigasi antar halaman.
 - Bila sebuah kasus gagal, pesan di layar menyertakan kode asli Firebase
   (mis. `kode: operation-not-allowed`) saat dijalankan dengan `flutter run`.
   Kode itu yang menunjukkan penyebabnya.
+- Pada kasus 2, kode yang muncul adalah `invalid-credential`, bukan
+  `wrong-password` atau `user-not-found`. Ini sesuai catatan materi Minggu 9
+  slide 19: project Firebase baru mengaktifkan perlindungan enumerasi email,
+  sehingga kedua kode lama itu tidak lagi dikirim. Ketiganya tetap ditangani
+  di `lib/layanan/pesan_galat.dart` untuk project lama.
