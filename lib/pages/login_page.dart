@@ -353,7 +353,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
 
                     const Text(
-                      'Gunakan NIM dan password kampus Anda.',
+                      'Gunakan NIM atau email yang terdaftar.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
