@@ -212,6 +212,12 @@ Perlu diingat: mendaftar dua kali dengan email yang sama memang selalu gagal,
 karena Firebase menolak email duplikat. Untuk mencoba alur pendaftaran lagi,
 pakai alamat lain atau hapus akunnya di Firebase Console > Authentication > Users.
 
+## Tabel uji login
+
+Kerangka pengujian ada di [`docs/tabel-uji-login.md`](docs/tabel-uji-login.md):
+lima kasus wajib dari materi Minggu 9 ditambah tiga kasus yang membuktikan
+sesi dikelola Firebase. Kolom "Hasil nyata" diisi setelah aplikasi dijalankan.
+
 ## Catatan tentang data
 
 Data laporan masih disimpan di `List<Laporan>` di memori (`lib/data/data_laporan.dart`).  
