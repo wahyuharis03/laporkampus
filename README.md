@@ -193,6 +193,25 @@ Pesan kesalahan sengaja tidak membocorkan apakah sebuah email terdaftar.
 Kode `invalid-credential`, `wrong-password`, dan `user-not-found` semuanya
 ditampilkan sebagai "Email atau password salah".
 
+## Bila login atau daftar gagal
+
+Saat dijalankan dengan `flutter run`, kode kesalahan asli dari Firebase
+ditampilkan kecil di bawah pesan. Itu petunjuk paling cepat.
+
+| Yang terlihat | Artinya | Tindakan |
+| ------------- | ------- | -------- |
+| Halaman "Firebase belum tersambung" | `firebase_options.dart` masih berisi nilai `GANTI` | Jalankan `flutterfire configure --platforms=web` |
+| "Konfigurasi Firebase belum benar" (`api-key-not-valid`) | apiKey salah atau belum diganti | Salin ulang `firebaseConfig`, atau jalankan ulang `flutterfire configure` |
+| "Login email/password belum diaktifkan" (`operation-not-allowed`) | Penyedia belum aktif | Authentication > Sign-in method > aktifkan Email/Password |
+| "Project Firebase belum menyiapkan Authentication" (`configuration-not-found`) | Authentication belum pernah dibuka di project itu | Buka menu Authentication sekali, lalu ulangi |
+| "Domain ini belum diizinkan" (`unauthorized-domain`) | Domain pemakaian tidak terdaftar | Authentication > Settings > Authorized domains |
+| "Email sudah terdaftar. Silakan masuk." (`email-already-in-use`) | Akun sudah ada | Tekan "Sudah punya akun? Masuk" |
+| "Email atau password salah" | Kredensial tidak cocok | Periksa kembali; pesan ini sengaja tidak membedakan email salah dan password salah |
+
+Perlu diingat: mendaftar dua kali dengan email yang sama memang selalu gagal,
+karena Firebase menolak email duplikat. Untuk mencoba alur pendaftaran lagi,
+pakai alamat lain atau hapus akunnya di Firebase Console > Authentication > Users.
+
 ## Catatan tentang data
 
 Data laporan masih disimpan di `List<Laporan>` di memori (`lib/data/data_laporan.dart`).  

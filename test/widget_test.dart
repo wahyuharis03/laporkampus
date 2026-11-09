@@ -108,6 +108,14 @@ void main() {
         'Login email/password belum diaktifkan',
       );
       expect(
+        pesanDariKode('api-key-not-valid'),
+        contains('Konfigurasi Firebase belum benar'),
+      );
+      expect(
+        pesanDariKode('configuration-not-found'),
+        contains('belum menyiapkan Authentication'),
+      );
+      expect(
         pesanDariKode('kode-yang-tidak-dikenal'),
         'Terjadi kesalahan. Silakan coba lagi.',
       );

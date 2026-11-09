@@ -17,6 +17,20 @@ import 'theme/app_theme.dart';
 /// petunjuk perbaikan, bukan layar putih.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Berhenti lebih awal bila file konfigurasi masih berisi nilai contoh.
+  // Tanpa ini formulir login tetap tampil, padahal setiap permintaan pasti
+  // ditolak Firebase, dan pengguna mengira email atau sandinya yang salah.
+  if (!DefaultFirebaseOptions.sudahDikonfigurasi) {
+    runApp(
+      const AplikasiBelumDikonfigurasi(
+        pesan: 'lib/firebase_options.dart masih berisi nilai contoh '
+            '(apiKey: GANTI-apiKey, projectId: GANTI-projectId).',
+      ),
+    );
+    return;
+  }
+
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,

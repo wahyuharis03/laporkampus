@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import '../layanan/auth_layanan.dart';
@@ -29,6 +30,10 @@ class _LoginPageState extends State<LoginPage> {
   bool _sedangProses = false;
   bool _lihatPassword = false;
   String? _pesanGalat;
+
+  /// Kode asli dari Firebase, hanya ditampilkan saat mode debug supaya
+  /// kode yang belum ada di tabel pesan tidak hilang tanpa jejak.
+  String? _kodeGalat;
 
   @override
   void dispose() {
@@ -78,7 +83,10 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _kirim() async {
-    setState(() => _pesanGalat = null);
+    setState(() {
+      _pesanGalat = null;
+      _kodeGalat = null;
+    });
 
     if (!(_kunciForm.currentState?.validate() ?? false)) {
       return;
@@ -100,7 +108,10 @@ class _LoginPageState extends State<LoginPage> {
       // Tidak ada Navigator di sini: CekStatusLogin yang memindahkan halaman.
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      setState(() => _pesanGalat = pesanDariKode(e.code));
+      setState(() {
+        _pesanGalat = pesanDariKode(e.code);
+        _kodeGalat = e.code;
+      });
     } finally {
       if (mounted) {
         setState(() => _sedangProses = false);
@@ -282,12 +293,29 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           const SizedBox(width: jarakKecil),
                           Expanded(
-                            child: Text(
-                              _pesanGalat!,
-                              style: const TextStyle(
-                                color: warnaGalat,
-                                fontSize: 13,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  _pesanGalat!,
+                                  style: const TextStyle(
+                                    color: warnaGalat,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                if (kDebugMode && _kodeGalat != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      'kode: $_kodeGalat',
+                                      style: const TextStyle(
+                                        color: teksSekunder,
+                                        fontSize: 11,
+                                        fontFamily: 'monospace',
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ],

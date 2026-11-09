@@ -26,6 +26,25 @@ String pesanDariKode(String? kode) {
       return 'Tidak dapat terhubung. Periksa koneksi internet.';
     case 'operation-not-allowed':
       return 'Login email/password belum diaktifkan';
+    case 'api-key-not-valid':
+    case 'invalid-api-key':
+      return 'Konfigurasi Firebase belum benar. Periksa apiKey di '
+          'lib/firebase_options.dart.';
+    case 'configuration-not-found':
+      return 'Project Firebase belum menyiapkan Authentication. '
+          'Aktifkan Email/Password di menu Sign-in method.';
+    case 'unauthorized-domain':
+      return 'Domain ini belum diizinkan di Firebase Console. '
+          'Tambahkan di Authentication > Settings > Authorized domains.';
+    case 'app-not-authorized':
+    case 'invalid-app-id':
+    case 'missing-app-id':
+      return 'Konfigurasi aplikasi Firebase belum benar. '
+          'Jalankan ulang flutterfire configure.';
+    case 'internal-error':
+      return 'Server Firebase sedang bermasalah. Coba lagi beberapa saat lagi.';
+    case 'captcha-check-failed':
+      return 'Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.';
     case 'too-many-requests':
       return 'Terlalu banyak percobaan. Coba lagi beberapa saat lagi.';
     case 'user-disabled':

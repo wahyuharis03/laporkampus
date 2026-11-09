@@ -38,4 +38,12 @@ class DefaultFirebaseOptions {
     authDomain: 'GANTI-projectId.firebaseapp.com',
     storageBucket: 'GANTI-projectId.appspot.com',
   );
+
+  /// True bila file ini masih berisi nilai contoh dari template.
+  ///
+  /// Dipakai main() untuk berhenti lebih awal. Tanpa pemeriksaan ini,
+  /// formulir login tetap tampil padahal setiap permintaan pasti ditolak
+  /// Firebase, sehingga pengguna mengira email atau sandinya yang salah.
+  static bool get sudahDikonfigurasi =>
+      !web.apiKey.startsWith('GANTI') && !web.projectId.startsWith('GANTI');
 }
