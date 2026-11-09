@@ -1,18 +1,14 @@
 // Konfigurasi Firebase untuk LaporKampus.
 //
-// JANGAN mengisi nilai di bawah ini dengan tangan kalau masih bisa dihindari.
-// Cara yang dianjurkan (materi Minggu 9, slide 12):
+// Nilai di bawah diambil dari Firebase Console > Project settings > Your apps
+// > LaporKampus Web, project laporkampus-af3b5.
 //
-//   npm install -g firebase-tools
+// Bila nanti project diganti, jangan mengedit dengan tangan kalau masih bisa
+// dihindari. Cara yang dianjurkan (materi Minggu 9, slide 12):
+//
 //   dart pub global activate flutterfire_cli
 //   firebase login
 //   flutterfire configure --platforms=web
-//
-// Perintah terakhir menimpa file ini dengan nilai dari project Firebase Anda.
-//
-// Jalur cadangan bila CLI gagal terpasang: buka Firebase Console >
-// Project settings, salin objek firebaseConfig, lalu ganti setiap nilai
-// bertanda GANTI di bawah.
 //
 // Isi file ini adalah pengenal project, bukan password. Aman di-commit.
 
@@ -31,12 +27,12 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'GANTI-apiKey',
-    appId: 'GANTI-appId',
-    messagingSenderId: 'GANTI-messagingSenderId',
-    projectId: 'GANTI-projectId',
-    authDomain: 'GANTI-projectId.firebaseapp.com',
-    storageBucket: 'GANTI-projectId.appspot.com',
+    apiKey: 'AIzaSyCSBn4Kd6tV1QUUFhgRQjFM1Q0yWR74kfg',
+    appId: '1:629569031196:web:4dea816e891e677c09e3d9',
+    messagingSenderId: '629569031196',
+    projectId: 'laporkampus-af3b5',
+    authDomain: 'laporkampus-af3b5.firebaseapp.com',
+    storageBucket: 'laporkampus-af3b5.firebasestorage.app',
   );
 
   /// True bila file ini masih berisi nilai contoh dari template.
