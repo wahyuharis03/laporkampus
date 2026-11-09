@@ -16,7 +16,7 @@ menunjukkan pengujiannya sungguh dilakukan, bukan disalin dari dugaan.
 | 2 | Login dengan password salah | Pesan "Email atau password salah" | |
 | 3 | Login dengan email berformat salah (mis. `salah@domain`) | Pesan "Format email belum benar" | Sesuai. Pesan muncul di bawah kolom, bingkai kolom menjadi merah |
 | 4 | Menekan Masuk dengan kedua kolom kosong | Kedua kolom menampilkan pesan masing-masing | Sesuai. Tiga pesan muncul sekaligus: "NIM atau email wajib diisi", "Password wajib diisi", "Ulangi password wajib diisi" |
-| 5 | Daftar memakai email yang sudah terdaftar | Pesan "Email sudah terdaftar. Silakan masuk." | |
+| 5 | Daftar memakai email yang sudah terdaftar | Pesan "Email sudah terdaftar. Silakan masuk." | Sesuai. Pesan muncul, disertai kode asli `email-already-in-use` di bawahnya (hanya tampil saat mode debug) |
 
 ## Kasus tambahan
 
