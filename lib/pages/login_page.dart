@@ -112,6 +112,12 @@ class _LoginPageState extends State<LoginPage> {
     // Diambil sebelum await: setelah akun terbentuk, CekStatusLogin bisa
     // langsung mengganti halaman sehingga context di sini tidak terpasang.
     final LayananData layanan = LingkupData.of(context).layanan;
+    final String namaBaru = _nama.text.trim();
+
+    // Messenger akar, bukan milik halaman ini. Setelah pendaftaran berhasil
+    // halaman login langsung diganti Beranda, sehingga SnackBar pada Scaffold
+    // lama ikut hilang sebelum sempat terbaca.
+    final ScaffoldMessengerState pesan = ScaffoldMessenger.of(context);
 
     setState(() => _sedangProses = true);
     try {
@@ -124,12 +130,28 @@ class _LoginPageState extends State<LoginPage> {
         // Profil ditulis setelah akun terbentuk. Aturan keamanan `users`
         // hanya mengizinkan pemiliknya menulis, dan saat ini pengguna
         // sudah masuk, jadi uid-nya tersedia.
+        //
+        // Kegagalan di sini sengaja TIDAK ikut ditangkap blok FirebaseAuth
+        // di bawah. Akunnya sudah jadi dan pengguna sudah masuk; yang gagal
+        // hanya penyimpanan nama. Kalau digabung, pesannya berbunyi seolah
+        // pendaftaran gagal padahal akunnya ada — lalu percobaan ulang
+        // ditolak dengan email-already-in-use dan pengguna bingung.
         final User? baru = AuthLayanan.penggunaAktif;
         if (baru != null) {
-          await layanan.simpanNamaPengguna(
-            uid: baru.uid,
-            nama: _nama.text,
-          );
+          try {
+            await layanan.simpanNamaPengguna(uid: baru.uid, nama: namaBaru);
+          } catch (e) {
+            pesan.showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Akun dibuat, tetapi nama gagal disimpan. '
+                  '${pesanDariGalat(e)}',
+                ),
+                backgroundColor: warnaGalat,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
         }
       } else {
         await AuthLayanan.masuk(
