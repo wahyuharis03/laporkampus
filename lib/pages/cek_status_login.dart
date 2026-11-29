@@ -11,6 +11,9 @@ import 'login_page.dart';
 /// Halaman ini menjadi `home` aplikasi. Ia mendengarkan authStateChanges()
 /// dan memilih halaman yang sesuai, sehingga tidak ada Navigator setelah
 /// login berhasil. Efek sampingnya: sesi bertahan saat halaman di-refresh.
+///
+/// Sejak Minggu 10 halaman ini juga meneruskan UID pengguna ke HalamanUtama,
+/// supaya Beranda dan Laporan Saya dapat menyaring dokumen miliknya sendiri.
 class CekStatusLogin extends StatelessWidget {
   const CekStatusLogin({super.key});
 
@@ -29,8 +32,9 @@ class CekStatusLogin extends StatelessWidget {
           );
         }
 
-        if (snapshot.hasData) {
-          return const HalamanUtama();
+        final User? user = snapshot.data;
+        if (user != null) {
+          return HalamanUtama(uid: user.uid);
         }
 
         return const LoginPage();

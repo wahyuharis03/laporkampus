@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import '../layanan/auth_layanan.dart';
+import '../layanan/layanan_data.dart';
+import '../layanan/lingkup_data.dart';
 import '../layanan/pesan_galat.dart';
 import '../theme/app_theme.dart';
 
@@ -22,6 +24,7 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final GlobalKey<FormState> _kunciForm = GlobalKey<FormState>();
+  final TextEditingController _nama = TextEditingController();
   final TextEditingController _identitas = TextEditingController();
   final TextEditingController _password = TextEditingController();
   final TextEditingController _ulangi = TextEditingController();
@@ -37,10 +40,24 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    _nama.dispose();
     _identitas.dispose();
     _password.dispose();
     _ulangi.dispose();
     super.dispose();
+  }
+
+  /// Nama lengkap hanya diminta saat mendaftar.
+  ///
+  /// Sejak Minggu 10 nama ini disimpan ke `users/{uid}` dan dipakai Beranda
+  /// untuk menyapa pengguna. Tanpa kolom ini, sapaan tetap "Selamat
+  /// Datang!" — gejala yang disebut materi Minggu 10.
+  String? _validasiNama(String? nilai) {
+    if (!_modeDaftar) return null;
+    final String isi = (nilai ?? '').trim();
+    if (isi.isEmpty) return 'Nama lengkap wajib diisi';
+    if (isi.length < 3) return 'Nama minimal 3 karakter';
+    return null;
   }
 
   String? _validasiIdentitas(String? nilai) {
@@ -92,6 +109,10 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
+    // Diambil sebelum await: setelah akun terbentuk, CekStatusLogin bisa
+    // langsung mengganti halaman sehingga context di sini tidak terpasang.
+    final LayananData layanan = LingkupData.of(context).layanan;
+
     setState(() => _sedangProses = true);
     try {
       if (_modeDaftar) {
@@ -99,6 +120,17 @@ class _LoginPageState extends State<LoginPage> {
           identitas: _identitas.text,
           password: _password.text,
         );
+
+        // Profil ditulis setelah akun terbentuk. Aturan keamanan `users`
+        // hanya mengizinkan pemiliknya menulis, dan saat ini pengguna
+        // sudah masuk, jadi uid-nya tersedia.
+        final User? baru = AuthLayanan.penggunaAktif;
+        if (baru != null) {
+          await layanan.simpanNamaPengguna(
+            uid: baru.uid,
+            nama: _nama.text,
+          );
+        }
       } else {
         await AuthLayanan.masuk(
           identitas: _identitas.text,
@@ -194,6 +226,28 @@ class _LoginPageState extends State<LoginPage> {
                     ),
 
                     const SizedBox(height: 22),
+
+                    if (_modeDaftar) ...<Widget>[
+                      const Text(
+                        'Nama lengkap',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: teksUtama,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: _nama,
+                        textInputAction: TextInputAction.next,
+                        textCapitalization: TextCapitalization.words,
+                        validator: _validasiNama,
+                        decoration: const InputDecoration(
+                          hintText: 'Contoh: Wahyu Hari Santosa',
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                    ],
 
                     const Text(
                       'NIM atau email',

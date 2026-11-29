@@ -1,3 +1,35 @@
+import 'layanan_data.dart';
+
+/// Menerjemahkan kegagalan operasi data menjadi kalimat yang dipahami
+/// pengguna.
+///
+/// [OperasiDitolakException] sudah berisi pesan siap tampil. Sisanya berasal
+/// dari Firestore, dan tiga gejala di bawah ini yang paling sering muncul
+/// saat praktik (materi Minggu 11 slide 19).
+String pesanDariGalat(Object galat) {
+  if (galat is OperasiDitolakException) {
+    return galat.pesan;
+  }
+
+  final String teks = galat.toString();
+
+  if (teks.contains('permission-denied')) {
+    return 'Ditolak server. Security Rules kepemilikan belum di-Publish, '
+        'atau laporan ini bukan milik Anda.';
+  }
+  if (teks.contains('failed-precondition')) {
+    return 'Permintaan ini butuh indeks Firestore. Buka tautan pada log '
+        'untuk membuatnya sekali saja.';
+  }
+  if (teks.contains('unavailable') || teks.contains('network-request')) {
+    return 'Tidak dapat terhubung ke Firestore. Periksa koneksi internet.';
+  }
+  if (teks.contains('not-found')) {
+    return 'Dokumen sudah tidak ada. Mungkin dihapus dari perangkat lain.';
+  }
+  return 'Terjadi kesalahan. Silakan coba lagi.';
+}
+
 /// Menerjemahkan kode kesalahan Firebase Authentication menjadi kalimat
 /// yang dipahami pengguna.
 ///

@@ -2,6 +2,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
+import 'layanan/layanan_data.dart';
+import 'layanan/layanan_firestore.dart';
+import 'layanan/lingkup_data.dart';
 import 'pages/cek_status_login.dart';
 import 'pages/halaman_konfigurasi.dart';
 import 'theme/app_theme.dart';
@@ -47,7 +50,11 @@ Future<void> main() async {
 /// Kode halaman tidak ditulis di file ini. Setiap halaman punya file
 /// sendiri di lib/pages/ supaya mudah ditambah dan diperiksa.
 class LaporKampusApp extends StatelessWidget {
-  const LaporKampusApp({super.key, this.halamanAwal});
+  const LaporKampusApp({
+    super.key,
+    this.halamanAwal,
+    this.layanan,
+  });
 
   /// Halaman pertama aplikasi.
   ///
@@ -56,13 +63,30 @@ class LaporKampusApp extends StatelessWidget {
   /// slide 23: "pakai halamanAwal pada test").
   final Widget? halamanAwal;
 
+  /// Sumber data. Bawaannya Firestore; test mengisi [LayananMemori].
+  ///
+  /// Konstruksi LayananFirestore tidak menyentuh Firebase, karena instance
+  /// baru diambil saat metodenya dipanggil. Itu sebabnya parameter ini
+  /// boleh kosong pada aplikasi sungguhan.
+  final LayananData? layanan;
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'LaporKampus',
-      theme: buildTemaLaporKampus(),
-      home: halamanAwal ?? const CekStatusLogin(),
+    // LingkupData membungkus MaterialApp, bukan mengisi `home`. Kalau
+    // diletakkan di dalam home, halaman hasil Navigator.push tidak bisa
+    // membacanya karena berada di rute lain.
+    //
+    // Yang dibagikan di sini hanya sumber data. UID tidak ikut karena baru
+    // diketahui setelah login; nilainya diteruskan lewat konstruktor
+    // (HalamanUtama -> Beranda/Laporan Saya -> Form/Detail).
+    return LingkupData(
+      layanan: layanan ?? const LayananFirestore(),
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'LaporKampus',
+        theme: buildTemaLaporKampus(),
+        home: halamanAwal ?? const CekStatusLogin(),
+      ),
     );
   }
 }

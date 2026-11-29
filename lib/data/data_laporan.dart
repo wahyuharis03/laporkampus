@@ -1,11 +1,22 @@
-/// Data simulasi LaporKampus.
+/// Model data LaporKampus.
 ///
-/// Sebelum Firebase dihubungkan, seluruh data disimpan di list memori.
-/// Konsekuensinya: data hilang setiap aplikasi dijalankan ulang.
+/// Sejak Minggu 10 data disimpan di Cloud Firestore, bukan lagi di list
+/// memori. Perubahan yang menyertainya: setiap laporan punya [id] sebagai
+/// alamat dokumen, [pelaporUid] sebagai pemilik, dan [dibuatPada] sebagai
+/// jejak waktu.
+///
+/// [lokasi] sengaja disalin dari [Ruang] ke dokumen laporan. Firestore tidak
+/// punya JOIN, jadi nama ruang disimpan apa adanya agar layar daftar cukup
+/// sekali baca (materi Minggu 10: denormalisasi).
 library;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class Laporan {
   const Laporan({
+    this.id = '',
+    required this.pelaporUid,
+    required this.ruangId,
     required this.lokasi,
     required this.kategori,
     required this.urgensi,
@@ -13,16 +24,201 @@ class Laporan {
     required this.jumlahUnit,
     required this.deskripsi,
     required this.status,
+    this.dibuatPada,
+    this.diubahPada,
   });
 
+  /// ID dokumen di Firestore. Kosong bila laporan belum disimpan.
+  final String id;
+
+  /// UID pemilik laporan. Dipakai aturan keamanan dan filter per pengguna.
+  final String pelaporUid;
+
+  /// ID ruang pada koleksi `ruang`.
+  final String ruangId;
+
+  /// Nama ruang yang disalin saat laporan dibuat.
   final String lokasi;
+
   final String kategori;
   final String urgensi;
   final DateTime tanggal;
   final int jumlahUnit;
   final String deskripsi;
   final String status;
+
+  /// Diisi server, bukan aplikasi, supaya jamnya tidak bisa dipalsukan.
+  final DateTime? dibuatPada;
+  final DateTime? diubahPada;
+
+  /// Hanya laporan berstatus Menunggu yang boleh diubah atau dihapus
+  /// pemiliknya (materi Minggu 11 slide 9-10).
+  bool get bisaDiubah => status == statusMenunggu;
+
+  Laporan salin({
+    String? id,
+    String? pelaporUid,
+    String? ruangId,
+    String? lokasi,
+    String? kategori,
+    String? urgensi,
+    DateTime? tanggal,
+    int? jumlahUnit,
+    String? deskripsi,
+    String? status,
+    DateTime? dibuatPada,
+    DateTime? diubahPada,
+  }) {
+    return Laporan(
+      id: id ?? this.id,
+      pelaporUid: pelaporUid ?? this.pelaporUid,
+      ruangId: ruangId ?? this.ruangId,
+      lokasi: lokasi ?? this.lokasi,
+      kategori: kategori ?? this.kategori,
+      urgensi: urgensi ?? this.urgensi,
+      tanggal: tanggal ?? this.tanggal,
+      jumlahUnit: jumlahUnit ?? this.jumlahUnit,
+      deskripsi: deskripsi ?? this.deskripsi,
+      status: status ?? this.status,
+      dibuatPada: dibuatPada ?? this.dibuatPada,
+      diubahPada: diubahPada ?? this.diubahPada,
+    );
+  }
+
+  /// Peta untuk dokumen baru.
+  ///
+  /// `dibuatPada` tidak ikut di sini karena diisi `FieldValue.serverTimestamp()`
+  /// oleh layanan, bukan oleh pemanggil.
+  Map<String, dynamic> kePetaBaru() {
+    return <String, dynamic>{
+      'pelaporUid': pelaporUid,
+      'ruangId': ruangId,
+      'lokasi': lokasi,
+      'kategori': kategori,
+      'urgensi': urgensi,
+      'tanggal': tanggalIso(tanggal),
+      'jumlahUnit': jumlahUnit,
+      'deskripsi': deskripsi,
+      'status': status,
+    };
+  }
+
+  /// Peta untuk `update()`.
+  ///
+  /// Sengaja TIDAK memuat `status`, `pelaporUid`, dan `dibuatPada`: ketiganya
+  /// field audit yang harus bertahan. Karena `update()` hanya menyentuh field
+  /// yang disebut, ketiganya otomatis utuh (materi Minggu 11 slide 8).
+  Map<String, dynamic> kePetaPerubahan() {
+    return <String, dynamic>{
+      'ruangId': ruangId,
+      'lokasi': lokasi,
+      'kategori': kategori,
+      'urgensi': urgensi,
+      'tanggal': tanggalIso(tanggal),
+      'jumlahUnit': jumlahUnit,
+      'deskripsi': deskripsi,
+    };
+  }
+
+  factory Laporan.dariPeta(String id, Map<String, dynamic> peta) {
+    return Laporan(
+      id: id,
+      pelaporUid: (peta['pelaporUid'] as String?) ?? '',
+      ruangId: (peta['ruangId'] as String?) ?? '',
+      lokasi: (peta['lokasi'] as String?) ?? '',
+      kategori: (peta['kategori'] as String?) ?? '',
+      urgensi: (peta['urgensi'] as String?) ?? '',
+      tanggal: tanggalDariIso((peta['tanggal'] as String?) ?? ''),
+      jumlahUnit: (peta['jumlahUnit'] as num?)?.toInt() ?? 0,
+      deskripsi: (peta['deskripsi'] as String?) ?? '',
+      status: (peta['status'] as String?) ?? statusMenunggu,
+      dibuatPada: _keWaktu(peta['dibuatPada']),
+      diubahPada: _keWaktu(peta['diubahPada']),
+    );
+  }
 }
+
+DateTime? _keWaktu(Object? nilai) {
+  if (nilai is Timestamp) return nilai.toDate();
+  if (nilai is DateTime) return nilai;
+  return null;
+}
+
+/// Satu ruang kampus. Menjadi isi dropdown lokasi pada form laporan.
+///
+/// Dibuat sebagai koleksi sendiri supaya lokasi tidak berupa teks bebas:
+/// "Gedung A - Ruang A201", "A201", dan "gedung a a201" tidak bisa
+/// dikelompokkan tim Sarpras.
+class Ruang {
+  const Ruang({
+    required this.idRuang,
+    required this.namaRuang,
+    required this.gedung,
+    required this.lantai,
+  });
+
+  final String idRuang;
+  final String namaRuang;
+  final String gedung;
+  final String lantai;
+
+  Map<String, dynamic> kePeta() {
+    return <String, dynamic>{
+      'namaRuang': namaRuang,
+      'gedung': gedung,
+      'lantai': lantai,
+    };
+  }
+
+  factory Ruang.dariPeta(String id, Map<String, dynamic> peta) {
+    return Ruang(
+      idRuang: id,
+      namaRuang: (peta['namaRuang'] as String?) ?? id,
+      gedung: (peta['gedung'] as String?) ?? '',
+      lantai: (peta['lantai'] as String?) ?? '',
+    );
+  }
+}
+
+/// Isi awal koleksi `ruang`. Dipakai sekali saat koleksi masih kosong.
+const List<Ruang> daftarRuangAwal = <Ruang>[
+  Ruang(
+    idRuang: 'A201',
+    namaRuang: 'Gedung A - Ruang A201',
+    gedung: 'Gedung A',
+    lantai: '2',
+  ),
+  Ruang(
+    idRuang: 'A305',
+    namaRuang: 'Gedung A - Ruang A305',
+    gedung: 'Gedung A',
+    lantai: '3',
+  ),
+  Ruang(
+    idRuang: 'B101',
+    namaRuang: 'Gedung B - Lab Jaringan',
+    gedung: 'Gedung B',
+    lantai: '1',
+  ),
+  Ruang(
+    idRuang: 'C101',
+    namaRuang: 'Gedung C - Toilet Pria Lantai 1',
+    gedung: 'Gedung C',
+    lantai: '1',
+  ),
+  Ruang(
+    idRuang: 'P202',
+    namaRuang: 'Perpustakaan - Area Baca Lantai 2',
+    gedung: 'Perpustakaan',
+    lantai: '2',
+  ),
+  Ruang(
+    idRuang: 'R101',
+    namaRuang: 'Rektorat - Ruang Rapat',
+    gedung: 'Rektorat',
+    lantai: '1',
+  ),
+];
 
 /// Pilihan dropdown pada form. Dibatasi supaya istilah konsisten.
 const List<String> daftarKategori = <String>[
@@ -50,55 +246,6 @@ const List<String> daftarStatus = <String>[
   statusSelesai,
 ];
 
-List<Laporan> _dataAwal() => <Laporan>[
-      Laporan(
-        lokasi: 'Gedung A - Ruang A201',
-        kategori: 'Listrik',
-        urgensi: 'Tinggi',
-        tanggal: DateTime.now().subtract(const Duration(days: 2)),
-        jumlahUnit: 4,
-        deskripsi:
-            'Empat lampu di ruang kuliah mati sejak dua hari lalu sehingga kelas sore menjadi gelap.',
-        status: statusMenunggu,
-      ),
-      Laporan(
-        lokasi: 'Perpustakaan - Lantai 2',
-        kategori: 'Jaringan & Internet',
-        urgensi: 'Sedang',
-        tanggal: DateTime.now().subtract(const Duration(days: 5)),
-        jumlahUnit: 1,
-        deskripsi:
-            'Access point di area baca lantai 2 sering terputus sehingga mahasiswa tidak bisa membuka jurnal.',
-        status: statusMenunggu,
-      ),
-      Laporan(
-        lokasi: 'Gedung C - Toilet Pria Lantai 1',
-        kategori: 'Air & Sanitasi',
-        urgensi: 'Tinggi',
-        tanggal: DateTime.now().subtract(const Duration(days: 9)),
-        jumlahUnit: 2,
-        deskripsi:
-            'Keran air bocor dan lantai tergenang. Sudah diperbaiki petugas gedung pekan lalu.',
-        status: statusSelesai,
-      ),
-    ];
-
-/// Data awal (simulasi). Tidak `const` karena akan ditambah dari form.
-final List<Laporan> daftarLaporan = _dataAwal();
-
-/// Mengosongkan data. Dipakai widget test supaya tiap kasus uji dimulai
-/// dari keadaan yang sama.
-void kosongkanDataLaporan() {
-  daftarLaporan.clear();
-}
-
-/// Ringkasan jumlah laporan untuk kartu di Beranda.
-/// [status] null berarti menghitung seluruh laporan.
-int hitungLaporan({String? status}) {
-  if (status == null) return daftarLaporan.length;
-  return daftarLaporan.where((l) => l.status == status).length;
-}
-
 /// Format tanggal ringkas tanpa paket tambahan, mis. "30 Okt 2026".
 String formatTanggal(DateTime tanggal) {
   const namaBulan = <String>[
@@ -106,4 +253,32 @@ String formatTanggal(DateTime tanggal) {
     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
   ];
   return '${tanggal.day} ${namaBulan[tanggal.month - 1]} ${tanggal.year}';
+}
+
+/// Tanggal disimpan sebagai teks `YYYY-MM-DD`, bukan Timestamp.
+///
+/// Alasannya: laporan hanya butuh tanggal (tanpa jam), dan pemeriksaan
+/// duplikat membandingkan tanggal dengan `isEqualTo`. Teks membuat
+/// perbandingan itu pasti, tanpa selisih zona waktu.
+String tanggalIso(DateTime tanggal) {
+  final String bulan = tanggal.month.toString().padLeft(2, '0');
+  final String hari = tanggal.day.toString().padLeft(2, '0');
+  return '${tanggal.year.toString().padLeft(4, '0')}-$bulan-$hari';
+}
+
+DateTime tanggalDariIso(String iso) {
+  final List<String> bagian = iso.split('-');
+  if (bagian.length != 3) return DateTime.now();
+  return DateTime(
+    int.tryParse(bagian[0]) ?? 1970,
+    int.tryParse(bagian[1]) ?? 1,
+    int.tryParse(bagian[2]) ?? 1,
+  );
+}
+
+/// Ringkasan jumlah laporan untuk kartu di Beranda.
+/// [status] null berarti menghitung seluruh laporan.
+int hitungLaporan(List<Laporan> data, {String? status}) {
+  if (status == null) return data.length;
+  return data.where((Laporan l) => l.status == status).length;
 }

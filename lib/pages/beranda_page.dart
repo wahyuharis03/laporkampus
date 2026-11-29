@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../data/data_laporan.dart';
 import '../layanan/auth_layanan.dart';
+import '../layanan/layanan_data.dart';
+import '../layanan/lingkup_data.dart';
+import '../layanan/pesan_galat.dart';
 import '../theme/app_theme.dart';
 import '../widgets/keadaan_kosong.dart';
 import '../widgets/label_status.dart';
@@ -10,31 +13,63 @@ import 'form_laporan_page.dart';
 
 /// Halaman Beranda (H2 pada sitemap Minggu 3).
 ///
-/// StatefulWidget karena halaman ini harus digambar ulang setelah pengguna
-/// kembali dari Form Laporan dengan data baru.
+/// Sejak Minggu 10 halaman ini tidak lagi menyimpan daftar sendiri. Ia
+/// membaca stream Firestore, sehingga setiap perubahan dokumen langsung
+/// terlihat tanpa memuat ulang halaman (materi Minggu 10 slide 17).
 class BerandaPage extends StatefulWidget {
-  const BerandaPage({super.key});
+  const BerandaPage({super.key, required this.uid});
+
+  final String uid;
 
   @override
   State<BerandaPage> createState() => _BerandaPageState();
 }
 
 class _BerandaPageState extends State<BerandaPage> {
+  Stream<List<Laporan>>? _stream;
+  Stream<String?>? _nama;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_stream != null) return;
+
+    // Stream dibuat sekali, bukan di dalam build. Kalau dibuat di build,
+    // setiap kali halaman digambar ulang langganan Firestore ikut dibuat
+    // ulang dan daftar berkedip.
+    final LayananData layanan = LingkupData.of(context).layanan;
+    _stream = layanan.streamLaporanSaya(widget.uid);
+    _nama = layanan.streamNamaPengguna(widget.uid);
+  }
+
+  void _muatUlang() {
+    final LayananData layanan = LingkupData.of(context).layanan;
+    setState(() {
+      _stream = layanan.streamLaporanSaya(widget.uid);
+    });
+  }
+
   Future<void> _bukaFormLaporan() async {
     await Navigator.push<void>(
       context,
-      MaterialPageRoute<void>(builder: (context) => const FormLaporanPage()),
+      MaterialPageRoute<void>(builder: (BuildContext context) {
+        return FormLaporanPage(uid: widget.uid);
+      }),
     );
-    if (!mounted) return;
-    // Data baru sudah masuk ke daftarLaporan; gambar ulang Beranda.
-    setState(() {});
+  }
+
+  void _bukaDetail(Laporan laporan) {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            DetailLaporanPage(laporan: laporan, uid: widget.uid),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<Laporan> terbaru =
-        daftarLaporan.reversed.take(3).toList(growable: false);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Beranda'),
@@ -55,89 +90,184 @@ class _BerandaPageState extends State<BerandaPage> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                _Sapuan(onBuatLaporan: _bukaFormLaporan),
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
+      body: StreamBuilder<List<Laporan>>(
+        stream: _stream,
+        builder: (
+          BuildContext context,
+          AsyncSnapshot<List<Laporan>> snapshot,
+        ) {
+          final List<Laporan> data = snapshot.data ?? const <Laporan>[];
+          final List<Laporan> terbaru =
+              data.take(3).toList(growable: false);
+          final bool memuat =
+              snapshot.connectionState == ConnectionState.waiting;
+          final Object? galat = snapshot.error;
+
+          return SingleChildScrollView(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    StreamBuilder<String?>(
+                      stream: _nama,
+                      builder: (
+                        BuildContext context,
+                        AsyncSnapshot<String?> nama,
+                      ) {
+                        return _Sapuan(
+                          nama: nama.data,
+                          onBuatLaporan: _bukaFormLaporan,
+                        );
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Expanded(
-                            child: _KartuRingkasan(
-                              label: 'Total',
-                              nilai: hitungLaporan(),
-                              warna: teksUtama,
-                            ),
-                          ),
-                          const SizedBox(width: jarakKecil),
-                          Expanded(
-                            child: _KartuRingkasan(
-                              label: 'Menunggu',
-                              nilai: hitungLaporan(status: statusMenunggu),
-                              warna: warnaMenunggu,
-                            ),
-                          ),
-                          const SizedBox(width: jarakKecil),
-                          Expanded(
-                            child: _KartuRingkasan(
-                              label: 'Selesai',
-                              nilai: hitungLaporan(status: statusSelesai),
-                              warna: warnaBerhasil,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: jarakBesar),
-                      const Text(
-                        'Laporan Terbaru',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: teksUtama,
-                        ),
-                      ),
-                      const SizedBox(height: jarakSedang),
-                      if (terbaru.isEmpty)
-                        const SizedBox(
-                          height: 240,
-                          child: KeadaanKosong(
-                            ikon: Icons.inbox_outlined,
-                            pesan: 'Belum ada laporan',
-                            petunjuk:
-                                'Tekan tombol Buat Laporan untuk mengirim '
-                                'laporan pertama Anda.',
-                          ),
-                        )
-                      else
-                        for (final Laporan laporan in terbaru) ...<Widget>[
-                          _KartuLaporan(
-                            laporan: laporan,
-                            onTap: () {
-                              Navigator.push<void>(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (context) =>
-                                      DetailLaporanPage(laporan: laporan),
+                          if (galat != null)
+                            _KotakGalat(
+                              pesan: pesanDariGalat(galat),
+                              onCobaLagi: _muatUlang,
+                            )
+                          else ...<Widget>[
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: _KartuRingkasan(
+                                    label: 'Total',
+                                    nilai: hitungLaporan(data),
+                                    warna: teksUtama,
+                                  ),
                                 ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: jarakKecil),
+                                const SizedBox(width: jarakKecil),
+                                Expanded(
+                                  child: _KartuRingkasan(
+                                    label: 'Menunggu',
+                                    nilai: hitungLaporan(
+                                      data,
+                                      status: statusMenunggu,
+                                    ),
+                                    warna: warnaMenunggu,
+                                  ),
+                                ),
+                                const SizedBox(width: jarakKecil),
+                                Expanded(
+                                  child: _KartuRingkasan(
+                                    label: 'Selesai',
+                                    nilai: hitungLaporan(
+                                      data,
+                                      status: statusSelesai,
+                                    ),
+                                    warna: warnaBerhasil,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: jarakBesar),
+                            const Text(
+                              'Laporan Terbaru',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: teksUtama,
+                              ),
+                            ),
+                            const SizedBox(height: jarakSedang),
+                            if (memuat)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: jarakBesar,
+                                ),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    color: maroon,
+                                  ),
+                                ),
+                              )
+                            else if (terbaru.isEmpty)
+                              const SizedBox(
+                                height: 240,
+                                child: KeadaanKosong(
+                                  ikon: Icons.inbox_outlined,
+                                  pesan: 'Belum ada laporan',
+                                  petunjuk: 'Tekan tombol Buat Laporan untuk '
+                                      'mengirim laporan pertama Anda.',
+                                ),
+                              )
+                            else
+                              for (final Laporan laporan in terbaru)
+                                ...<Widget>[
+                                  _KartuLaporan(
+                                    laporan: laporan,
+                                    onTap: () => _bukaDetail(laporan),
+                                  ),
+                                  const SizedBox(height: jarakKecil),
+                                ],
+                          ],
                         ],
-                    ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _KotakGalat extends StatelessWidget {
+  const _KotakGalat({required this.pesan, required this.onCobaLagi});
+
+  final String pesan;
+  final VoidCallback onCobaLagi;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(jarakSedang),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Row(
+              children: <Widget>[
+                Icon(Icons.cloud_off_outlined, color: warnaGalat, size: 20),
+                SizedBox(width: jarakKecil),
+                Expanded(
+                  child: Text(
+                    'Gagal memuat laporan',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: teksUtama,
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: jarakKecil),
+            Text(
+              pesan,
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.5,
+                color: teksSekunder,
+              ),
+            ),
+            const SizedBox(height: jarakKecil),
+            OutlinedButton.icon(
+              onPressed: onCobaLagi,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba lagi'),
+              style: OutlinedButton.styleFrom(foregroundColor: maroon),
+            ),
+          ],
         ),
       ),
     );
@@ -145,12 +275,17 @@ class _BerandaPageState extends State<BerandaPage> {
 }
 
 class _Sapuan extends StatelessWidget {
-  const _Sapuan({required this.onBuatLaporan});
+  const _Sapuan({required this.nama, required this.onBuatLaporan});
 
+  final String? nama;
   final VoidCallback onBuatLaporan;
 
   @override
   Widget build(BuildContext context) {
+    final String sapaan = (nama == null || nama!.isEmpty)
+        ? 'Selamat Datang!'
+        : 'Halo, $nama';
+
     return Container(
       padding: const EdgeInsets.all(jarakBesar),
       decoration: const BoxDecoration(
@@ -163,9 +298,9 @@ class _Sapuan extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text(
-            'Selamat Datang!',
-            style: TextStyle(color: Colors.white70, fontSize: 16),
+          Text(
+            sapaan,
+            style: const TextStyle(color: Colors.white70, fontSize: 16),
           ),
           const SizedBox(height: 12),
           const Text(

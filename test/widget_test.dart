@@ -1,18 +1,27 @@
 // Widget test LaporKampus.
 //
-// Sejak Minggu 9 aplikasi memakai Firebase Authentication. Widget test
-// tidak boleh menghubungi Firebase, jadi setiap pengujian mengisi
-// LaporKampusApp(halamanAwal: ...) untuk melewati gerbang status login.
-// Ini pola yang disebut materi Minggu 9 slide 23.
+// Sejak Minggu 9 aplikasi memakai Firebase Authentication, dan sejak
+// Minggu 10 seluruh data berada di Cloud Firestore. Widget test tidak boleh
+// menghubungi keduanya, jadi setiap pengujian:
 //
-// Aturan penamaan akun (NIM menjadi email) dan tabel pesan kesalahan
-// diuji sebagai fungsi murni karena tidak butuh Firebase sama sekali.
+// 1. mengisi LaporKampusApp(halamanAwal: ...) untuk melewati gerbang login,
+// 2. menyuntikkan LayananMemori lewat parameter layanan.
+//
+// Ini dua jebakan yang disebut materi Minggu 9 slide 23 dan Minggu 10
+// ("widget test gagal → injeksi LayananMemori()").
+//
+// Aturan bisnis ubah/hapus diuji sebagai fungsi murni karena
+// pastikanBolehDiubah() dan pastikanTidakDuplikat() dipakai bersama oleh
+// LayananFirestore dan LayananMemori — menguji keduanya berarti menguji
+// aturan yang sama dengan yang berjalan di server.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:laporkampus/data/data_laporan.dart';
 import 'package:laporkampus/layanan/auth_layanan.dart';
+import 'package:laporkampus/layanan/layanan_data.dart';
+import 'package:laporkampus/layanan/layanan_memori.dart';
 import 'package:laporkampus/layanan/pesan_galat.dart';
 import 'package:laporkampus/main.dart';
 import 'package:laporkampus/pages/halaman_konfigurasi.dart';
@@ -27,21 +36,34 @@ void pakaiLayarPonsel(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// Sumber data tiruan yang dipakai seluruh pengujian.
+late LayananMemori layanan;
+
 /// Membuka aplikasi pada halaman tertentu, tanpa menyentuh Firebase.
 Future<void> bukaAplikasi(WidgetTester tester, Widget halaman) async {
   pakaiLayarPonsel(tester);
-  await tester.pumpWidget(LaporKampusApp(halamanAwal: halaman));
+  await tester.pumpWidget(
+    LaporKampusApp(
+      halamanAwal: halaman,
+      layanan: layanan,
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
-/// Membuka Beranda langsung, melewati halaman login.
 Future<void> masukKeBeranda(WidgetTester tester) async {
-  await bukaAplikasi(tester, const HalamanUtama());
+  await bukaAplikasi(tester, const HalamanUtama(uid: 'uji-uid'));
 }
 
 Future<void> bukaFormLaporan(WidgetTester tester) async {
   await masukKeBeranda(tester);
   await tester.tap(find.text('Buat Laporan'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> bukaLaporanSaya(WidgetTester tester) async {
+  await masukKeBeranda(tester);
+  await tester.tap(find.text('Laporan Saya'));
   await tester.pumpAndSettle();
 }
 
@@ -70,8 +92,73 @@ Future<void> isiLogin(
   await tester.pump();
 }
 
+/// Satu laporan contoh. Tanggal dan id bisa diganti per kasus uji.
+///
+/// Tanggal bawaan sengaja memakai hari ini, bukan tanggal tetap. Form
+/// membuka pemilih tanggal pada tanggal hari ini; kalau contoh laporan
+/// dipatok ke tanggal lain, uji "laporan ganda" hanya lulus pada tanggal
+/// tertentu saja.
+Laporan contohLaporan({
+  String id = 'l1',
+  String pelaporUid = 'uji-uid',
+  String status = statusMenunggu,
+  String ruangId = 'A201',
+  String lokasi = 'Gedung A - Ruang A201',
+  String kategori = 'Listrik',
+  DateTime? tanggal,
+  int jumlahUnit = 2,
+}) {
+  return Laporan(
+    id: id,
+    pelaporUid: pelaporUid,
+    ruangId: ruangId,
+    lokasi: lokasi,
+    kategori: kategori,
+    urgensi: 'Tinggi',
+    tanggal: tanggal ?? DateTime.now(),
+    jumlahUnit: jumlahUnit,
+    deskripsi: 'Empat lampu di ruang kuliah mati sejak dua hari lalu.',
+    status: status,
+    dibuatPada: DateTime(2026, 11, 20, 9),
+  );
+}
+
+/// Memilih salah satu isi dropdown berdasarkan indeks dropdown-nya.
+Future<void> pilihDropdown(
+  WidgetTester tester,
+  int indeks,
+  String nilai,
+) async {
+  await tester.tap(find.byType(DropdownButtonFormField<String>).at(indeks));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(nilai).last);
+  await tester.pumpAndSettle();
+}
+
+/// Mengisi seluruh kolom form sampai siap dikirim.
+Future<void> isiFormLengkap(
+  WidgetTester tester, {
+  String jumlah = '3',
+  String deskripsi = 'Kabel jaringan putus sehingga praktikum terhenti.',
+}) async {
+  await pilihDropdown(tester, 0, 'Gedung B - Lab Jaringan');
+  await pilihDropdown(tester, 1, 'Jaringan & Internet');
+  await pilihDropdown(tester, 2, 'Tinggi');
+
+  // TextFormField ke-0 adalah tanggal, ke-1 jumlah, ke-2 deskripsi.
+  await tester.tap(find.byType(TextFormField).at(0));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+
+  await tester.enterText(find.byType(TextFormField).at(1), jumlah);
+  await tester.enterText(find.byType(TextFormField).at(2), deskripsi);
+}
+
 void main() {
-  setUp(kosongkanDataLaporan);
+  setUp(() {
+    layanan = LayananMemori();
+  });
 
   group('Aturan akun', () {
     test('NIM diubah menjadi email Firebase', () {
@@ -182,15 +269,17 @@ void main() {
       expect(find.text('Password minimal 6 karakter'), findsOneWidget);
     });
 
-    testWidgets('Mode daftar memunculkan kolom ulangi password',
+    testWidgets('Mode daftar meminta nama lengkap dan ulangi password',
         (WidgetTester tester) async {
       await bukaAplikasi(tester, const LoginPage());
 
       expect(find.text('Ketik ulang password'), findsNothing);
+      expect(find.text('Nama lengkap'), findsNothing);
 
       await tester.tap(find.text('Belum punya akun? Daftar'));
       await tester.pumpAndSettle();
 
+      expect(find.text('Nama lengkap'), findsOneWidget);
       expect(find.text('Ketik ulang password'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Daftar'), findsOneWidget);
     });
@@ -210,6 +299,83 @@ void main() {
       );
 
       expect(find.text('Password tidak sama'), findsOneWidget);
+    });
+  });
+
+  group('Aturan bisnis ubah dan hapus', () {
+    test('Bukan pemilik ditolak', () {
+      expect(
+        () => pastikanBolehDiubah(
+          laporan: contohLaporan(pelaporUid: 'orang-lain'),
+          uidAktif: 'uji-uid',
+          aksi: 'diubah',
+        ),
+        throwsA(isA<OperasiDitolakException>()),
+      );
+    });
+
+    test('Status bukan Menunggu ditolak', () {
+      expect(
+        () => pastikanBolehDiubah(
+          laporan: contohLaporan(status: statusSelesai),
+          uidAktif: 'uji-uid',
+          aksi: 'dihapus',
+        ),
+        throwsA(isA<OperasiDitolakException>()),
+      );
+    });
+
+    test('Pemilik dengan status Menunggu diizinkan', () {
+      expect(
+        () => pastikanBolehDiubah(
+          laporan: contohLaporan(),
+          uidAktif: 'uji-uid',
+          aksi: 'diubah',
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('Laporan ganda pada ruang, kategori, dan tanggal sama ditolak', () {
+      final Laporan lama = contohLaporan();
+      expect(
+        () => pastikanTidakDuplikat(
+          semua: <Laporan>[lama],
+          calon: contohLaporan(id: 'baru'),
+        ),
+        throwsA(isA<OperasiDitolakException>()),
+      );
+    });
+
+    test('Dokumen yang sedang diubah tidak dihitung sebagai duplikat', () {
+      final Laporan lama = contohLaporan();
+      expect(
+        () => pastikanTidakDuplikat(
+          semua: <Laporan>[lama],
+          calon: lama,
+          abaikanId: lama.id,
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('Laporan berstatus Selesai tidak menghalangi laporan baru', () {
+      final Laporan selesai = contohLaporan(status: statusSelesai);
+      expect(
+        () => pastikanTidakDuplikat(
+          semua: <Laporan>[selesai],
+          calon: contohLaporan(id: 'baru'),
+        ),
+        returnsNormally,
+      );
+    });
+  });
+
+  group('Format tanggal dokumen', () {
+    test('Tanggal ditulis dan dibaca kembali tanpa bergeser', () {
+      final DateTime asli = DateTime(2026, 11, 5);
+      expect(tanggalIso(asli), '2026-11-05');
+      expect(tanggalDariIso('2026-11-05'), asli);
     });
   });
 
@@ -238,12 +404,42 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        const LaporKampusApp(halamanAwal: HalamanUtama()),
+        LaporKampusApp(
+          halamanAwal: const HalamanUtama(uid: 'uji-uid'),
+          layanan: layanan,
+        ),
       );
       await tester.pumpAndSettle();
 
       expect(find.byType(NavigationRail), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
+    });
+
+    testWidgets('Beranda menyapa pengguna dengan namanya',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(namaPengguna: 'Wahyu');
+      await masukKeBeranda(tester);
+
+      expect(find.text('Halo, Wahyu'), findsOneWidget);
+    });
+
+    testWidgets('Beranda hanya menampilkan laporan milik pengguna sendiri',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[
+          contohLaporan(id: 'milik-sendiri'),
+          contohLaporan(
+            id: 'milik-orang-lain',
+            pelaporUid: 'orang-lain',
+            lokasi: 'Perpustakaan - Area Baca Lantai 2',
+          ),
+        ],
+      );
+
+      await masukKeBeranda(tester);
+
+      expect(find.text('Gedung A - Ruang A201'), findsOneWidget);
+      expect(find.text('Perpustakaan - Area Baca Lantai 2'), findsNothing);
     });
 
     testWidgets('Tombol Buat Laporan membuka Form Laporan',
@@ -261,63 +457,180 @@ void main() {
       await tester.tap(find.text('Kirim Laporan'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Lokasi fasilitas wajib diisi'), findsOneWidget);
+      expect(find.text('Ruang wajib dipilih'), findsOneWidget);
       expect(find.text('Kategori wajib dipilih'), findsOneWidget);
       expect(find.text('Tingkat urgensi wajib dipilih'), findsOneWidget);
       expect(find.text('Tanggal wajib diisi'), findsOneWidget);
       expect(find.text('Jumlah unit wajib diisi'), findsOneWidget);
       expect(find.text('Deskripsi wajib diisi'), findsOneWidget);
-      expect(daftarLaporan, isEmpty);
+      expect(layanan.semua, isEmpty);
     });
 
     testWidgets('Jumlah unit nol ditolak dengan pesan yang jelas',
         (WidgetTester tester) async {
       await bukaFormLaporan(tester);
 
-      await tester.enterText(find.byType(TextFormField).at(2), '0');
+      await tester.enterText(find.byType(TextFormField).at(1), '0');
       await tester.tap(find.text('Kirim Laporan'));
       await tester.pumpAndSettle();
 
       expect(find.text('Jumlah unit tidak boleh nol'), findsOneWidget);
     });
 
-    testWidgets('Form valid menyimpan laporan ke daftar di memori',
+    testWidgets('Form valid menyimpan laporan lewat layanan',
         (WidgetTester tester) async {
       await bukaFormLaporan(tester);
+      await isiFormLengkap(tester);
 
-      await tester.enterText(
-        find.byType(TextFormField).at(0),
-        'Gedung B - Lab Jaringan',
-      );
-
-      await tester.tap(find.byType(DropdownButtonFormField<String>).at(0));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Jaringan & Internet').last);
+      await tester.tap(find.text('Kirim Laporan'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tinggi').last);
-      await tester.pumpAndSettle();
+      expect(layanan.semua.length, 1);
+      expect(layanan.semua.last.lokasi, 'Gedung B - Lab Jaringan');
+      expect(layanan.semua.last.status, statusMenunggu);
+      expect(layanan.semua.last.pelaporUid, 'uji-uid');
+      expect(layanan.semua.last.dibuatPada, isNotNull);
+      expect(find.widgetWithText(AppBar, 'Beranda'), findsOneWidget);
+    });
 
-      await tester.tap(find.byType(TextFormField).at(1));
+    testWidgets('Laporan ganda ditolak dan form tetap terbuka',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(laporanAwal: <Laporan>[contohLaporan()]);
+      await bukaFormLaporan(tester);
+
+      // Ruang, kategori, dan tanggal yang sama dengan laporan contoh.
+      await pilihDropdown(tester, 0, 'Gedung A - Ruang A201');
+      await pilihDropdown(tester, 1, 'Listrik');
+      await pilihDropdown(tester, 2, 'Tinggi');
+
+      await tester.tap(find.byType(TextFormField).at(0));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).at(2), '3');
+      await tester.enterText(find.byType(TextFormField).at(1), '2');
       await tester.enterText(
-        find.byType(TextFormField).at(3),
-        'Kabel jaringan putus sehingga praktikum di lab terhenti.',
+        find.byType(TextFormField).at(2),
+        'Lampu mati lagi di ruang yang sama seperti laporan sebelumnya.',
       );
 
       await tester.tap(find.text('Kirim Laporan'));
       await tester.pumpAndSettle();
 
-      expect(daftarLaporan.length, 1);
-      expect(daftarLaporan.last.lokasi, 'Gedung B - Lab Jaringan');
-      expect(daftarLaporan.last.status, statusMenunggu);
-      expect(find.widgetWithText(AppBar, 'Beranda'), findsOneWidget);
+      expect(layanan.semua.length, 1);
+      expect(find.textContaining('Sudah ada laporan'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Form Laporan'), findsOneWidget);
+    });
+  });
+
+  group('Ubah laporan', () {
+    testWidgets('Menu Ubah mengisi form dengan data lama',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(laporanAwal: <Laporan>[contohLaporan()]);
+      await bukaLaporanSaya(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppBar, 'Ubah Laporan'), findsOneWidget);
+      expect(find.text('Simpan Perubahan'), findsOneWidget);
+      expect(find.text('Gedung A - Ruang A201'), findsOneWidget);
+      expect(find.text('Empat lampu di ruang kuliah mati sejak dua hari lalu.'),
+          findsOneWidget);
+    });
+
+    testWidgets('Perubahan tersimpan dan field audit tetap utuh',
+        (WidgetTester tester) async {
+      final Laporan awal = contohLaporan();
+      layanan = LayananMemori(laporanAwal: <Laporan>[awal]);
+      await bukaLaporanSaya(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).at(1), '7');
+      await tester.tap(find.text('Simpan Perubahan'));
+      await tester.pumpAndSettle();
+
+      final Laporan hasil = layanan.semua.single;
+      expect(hasil.jumlahUnit, 7);
+      expect(hasil.id, awal.id);
+      expect(hasil.pelaporUid, awal.pelaporUid);
+      expect(hasil.status, awal.status);
+      expect(hasil.dibuatPada, awal.dibuatPada);
+      expect(hasil.diubahPada, isNotNull);
+    });
+
+    testWidgets('Menu nonaktif saat status bukan Menunggu',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[contohLaporan(status: statusDiproses)],
+      );
+      await bukaLaporanSaya(tester);
+
+      final PopupMenuButton<String> menu =
+          tester.widget<PopupMenuButton<String>>(
+        find.byType(PopupMenuButton<String>).first,
+      );
+      expect(menu.enabled, isFalse);
+    });
+  });
+
+  group('Hapus laporan', () {
+    testWidgets('Menekan Batal tidak menghapus apa pun',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(laporanAwal: <Laporan>[contohLaporan()]);
+      await bukaLaporanSaya(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus laporan?'), findsOneWidget);
+      expect(find.textContaining('akan dihapus permanen'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+      await tester.pumpAndSettle();
+
+      expect(layanan.semua.length, 1);
+      expect(find.text('Hapus laporan?'), findsNothing);
+    });
+
+    testWidgets('Menekan Hapus menghilangkan dokumen',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(laporanAwal: <Laporan>[contohLaporan()]);
+      await bukaLaporanSaya(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.pumpAndSettle();
+
+      expect(layanan.semua, isEmpty);
+      expect(find.textContaining('dihapus'), findsWidgets);
+    });
+
+    testWidgets('Laporan milik akun lain tidak dapat dihapus',
+        (WidgetTester tester) async {
+      // Laporan milik orang lain tidak muncul di daftar, jadi aturan ini
+      // diuji langsung pada layanan.
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[contohLaporan(pelaporUid: 'orang-lain')],
+      );
+
+      await expectLater(
+        layanan.hapusLaporan('l1'),
+        throwsA(isA<OperasiDitolakException>()),
+      );
+      expect(layanan.semua.length, 1);
     });
   });
 }
