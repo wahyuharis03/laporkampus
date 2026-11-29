@@ -36,9 +36,10 @@ oleh navigasi antar halaman.
 ## Catatan pengujian
 
 - Semua akun yang dipakai adalah akun simulasi. Jangan memakai password asli.
-- Data laporan pada aplikasi masih data simulasi di memori; hanya sesi login
-  yang disimpan Firebase. Laporan yang dikirim akan hilang setelah refresh —
-  itu perilaku yang diharapkan sampai Firestore dipakai pada Minggu 10.
+- Sejak Minggu 10 data laporan disimpan di Cloud Firestore, bukan lagi di
+  memori. Karena itu laporan yang dikirim **tetap ada** setelah refresh.
+  Bila laporan justru hilang, periksa aturan Firestore lebih dulu — lihat
+  `docs/tabel-uji-crud.md` bagian "Persiapan".
 - Bila sebuah kasus gagal, pesan di layar menyertakan kode asli Firebase
   (mis. `kode: operation-not-allowed`) saat dijalankan dengan `flutter run`.
   Kode itu yang menunjukkan penyebabnya.

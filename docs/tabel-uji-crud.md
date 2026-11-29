@@ -1,0 +1,77 @@
+# Tabel Uji CRUD — LaporKampus
+
+Diuji pada Chrome dengan project Firebase `laporkampus-af3b5`, Firestore
+mode Native, lokasi `asia-southeast2` (Jakarta), Flutter 3.47.7.
+
+Susunan kolom mengikuti modul Minggu 11 bagian 6 (Latihan): **#**,
+**Kasus uji**, **Langkah**, **Input**, **Hasil yang diharapkan**,
+**Hasil nyata**.
+
+**Cara mengisi:** jalankan `flutter run -d chrome`, lakukan tiap kasus, lalu
+tulis apa yang benar-benar terlihat pada kolom **Hasil nyata**. Buka juga
+Firebase Console → Firestore Database → koleksi `laporan` untuk memastikan
+perubahan benar-benar tersimpan di server, bukan hanya di layar.
+
+## Persiapan
+
+1. Firebase Console → **Firestore Database** → **Create database** →
+   mode **Native** → lokasi `asia-southeast2`.
+2. Tab **Rules** → tempel isi `firestore.rules` dari repo → **Publish**.
+   Console memeriksa sintaksnya saat Publish; bila ada salah tulis, ia
+   menunjuk nomor barisnya dan aturan lama tetap berlaku.
+3. Jalankan aplikasi, masuk dengan akun pertama. Saat Beranda dibuka,
+   koleksi `ruang` terisi enam dokumen secara otomatis.
+4. Siapkan **akun kedua** (daftar dengan NIM lain). Akun ini dipakai pada
+   kasus 6 untuk membuktikan aturan pemilik berjalan.
+
+## Kasus wajib
+
+| # | Kasus uji | Langkah | Input | Hasil yang diharapkan | Hasil nyata |
+| - | --------- | ------- | ----- | --------------------- | ----------- |
+| 1 | Tambah laporan | Beranda → **Buat Laporan** → isi semua kolom → **Kirim Laporan** | Ruang A201, Listrik, Tinggi, tanggal hari ini, 2 unit | Kembali ke Beranda, laporan baru muncul paling atas, dan dokumennya ada di Console dengan `dibuatPada` terisi | |
+| 2 | Laporan ganda ditolak | Ulangi kasus 1 dengan ruang, kategori, dan tanggal yang sama | Sama seperti kasus 1 | Form tetap terbuka, muncul "Sudah ada laporan Listrik untuk Gedung A - Ruang A201 pada ..." | |
+| 3 | Ubah laporan | **Laporan Saya** → menu ⋮ → **Ubah** → ganti jumlah unit → **Simpan Perubahan** | 2 unit menjadi 5 unit | Angka berubah di daftar dan di halaman Detail; `status`, `pelaporUid`, dan `dibuatPada` tidak berubah di Console | |
+| 4 | Hapus dibatalkan | Menu ⋮ → **Hapus** → **Batal** | — | Dialog tertutup, laporan masih ada di daftar dan di Console | |
+| 5 | Hapus dikonfirmasi | Menu ⋮ → **Hapus** → **Hapus** | — | Laporan hilang dari daftar dan dari Console, muncul "Laporan ... dihapus." | |
+| 6 | Hapus milik akun lain | Masuk sebagai akun kedua, buka Console, salin id dokumen milik akun pertama | Id dokumen akun pertama | Penghapusan ditolak `permission-denied`; dokumen tetap ada | |
+
+## Kasus tambahan
+
+| # | Kasus uji | Langkah | Input | Hasil yang diharapkan | Hasil nyata |
+| - | --------- | ------- | ----- | --------------------- | ----------- |
+| 7 | Status bukan Menunggu tidak bisa diubah | Ubah `status` sebuah dokumen menjadi `Diproses` lewat Console, lalu buka menu ⋮ di aplikasi | Status `Diproses` | Menu **Ubah** dan **Hapus** nonaktif, disertai keterangan bahwa laporan sedang ditangani | |
+| 8 | Perubahan tampil tanpa refresh | Buka aplikasi di dua jendela Chrome dengan akun yang sama, tambah laporan di jendela pertama | — | Jendela kedua ikut menampilkan laporan baru tanpa F5 (bukti `snapshots()`, materi Minggu 10) | |
+| 9 | Isolasi antar pengguna | Masuk sebagai akun kedua, buka Beranda | — | Hanya laporan milik akun kedua yang tampil, meskipun koleksi `laporan` berisi dokumen kedua akun | |
+
+## Aturan keamanan
+
+File `firestore.rules` di repo adalah **versi yang diperbaiki**, bukan salinan
+mentah dari modul Minggu 10. Perbaikannya:
+
+| Bagian | Aturan contoh di modul | Aturan yang dipakai | Alasan |
+| ------ | ---------------------- | ------------------- | ------ |
+| Ubah dan hapus | Satu blok `allow update, delete` | Dua blok terpisah | Pada `delete`, `request.resource` bernilai null, sehingga syarat yang membacanya membuat penghapusan selalu ditolak |
+| Kepemilikan | `resource.data.pelaporUid == request.auth.uid` saja | Ditambah perbandingan `request.resource.data.pelaporUid` dengan nilai lama | Tanpa ini pemilik bisa mengubah `pelaporUid` dan "menghibahkan" laporannya ke akun lain |
+| Status | Tidak diperiksa | `status` wajib tetap `Menunggu` saat diubah dan dihapus | Mencegah pelapor menaikkan statusnya sendiri menjadi `Selesai` |
+| Waktu dibuat | Tidak diperiksa | `dibuatPada` wajib sama dengan nilai lama | Mencegah pemalsuan tanggal laporan |
+| `ruang` | Tidak diatur | Baca untuk semua pengguna masuk; `create` hanya untuk enam id yang dikenal | Data master tidak boleh diubah dari aplikasi, tetapi pengisian awal tetap berjalan |
+| `users` | Tidak diatur | Hanya pemilik dokumen | Profil berisi nama; tidak ada alasan pengguna lain membacanya |
+
+Satu hal yang **sengaja longgar**: `laporan` boleh dibaca semua pengguna
+masuk. Pemeriksaan laporan ganda menanyakan "apakah ruang, kategori, dan
+tanggal ini sudah dilaporkan siapa pun?" — pertanyaan itu butuh baca lintas
+pengguna. Isolasi tampilan tetap dijaga oleh query
+`where('pelaporUid', isEqualTo: uid)` di `layanan_firestore.dart`. Bila
+kelak ada petugas yang perlu melihat semua laporan, aturan ini sudah
+memadai; bila tidak, batasi `read` ke pemilik dan pindahkan pemeriksaan
+duplikat ke Cloud Function.
+
+## Catatan pengujian
+
+- Semua akun yang dipakai adalah akun simulasi. Jangan memakai password asli.
+- Bila sebuah kasus gagal, jalankan dengan `flutter run` (bukan build
+  release) supaya kode kesalahan asli Firebase ikut tampil di layar.
+  `permission-denied` berarti aturan yang menolak, bukan kodenya.
+- Kasus 1 dan 3 memeriksa Console, bukan hanya layar. Dokumen yang tampil di
+  layar tetapi tidak ada di Console berarti penulisan gagal dan galatnya
+  tertelan — itu temuan yang harus dicatat, bukan dianggap lulus.

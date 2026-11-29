@@ -68,8 +68,10 @@ rancangan collection Firestore. Sumbernya ada di
 | -------------- |
 | ![Detail laporan](docs/screenshot-detail-laporan.png) |
 
-Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome dengan data
-simulasi. Tidak ada data pribadi di dalamnya.
+Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome. Tangkapan
+layar Beranda, Laporan Saya, dan Detail masih memakai data simulasi dari
+sebelum Firestore dipakai; ketiganya akan diperbarui setelah ada laporan
+sungguhan di koleksi `laporan`. Tidak ada data pribadi di dalamnya.
 
 ## Halaman dan navigasi
 
@@ -77,9 +79,9 @@ simulasi. Tidak ada data pribadi di dalamnya.
 | ---- | -------------- | --------- | -------------------------------------------------------------- |
 | H1   | Login          | Must      | NIM atau email, dua mode Masuk/Daftar, di luar menu navigasi   |
 | H2   | Beranda        | Must      | Sapaan, ringkasan status, tombol aksi utama, laporan terbaru   |
-| H3   | Form Laporan   | Must      | Form 6 kolom dengan validasi, dibuka lewat `Navigator.push`    |
+| H3   | Form Laporan   | Must      | Form 6 kolom dengan validasi; dipakai untuk tambah dan ubah |
 | H4   | Laporan Saya   | Must      | Daftar laporan + filter status, keadaan kosong                 |
-| H5   | Detail Laporan | Should    | Rincian satu laporan, dibuka dari Beranda atau Laporan Saya    |
+| H5   | Detail Laporan | Should    | Rincian satu laporan, dengan menu Ubah dan Hapus               |
 
 Navigasi utama memakai `NavigationBar` di ponsel dan berubah menjadi  
 `NavigationRail` pada lebar layar ≥ 600 px. Menu yang sama dipakai di kedua  
@@ -89,12 +91,18 @@ ukuran: **Beranda** dan **Laporan Saya**.
 
 | Kolom               | Widget                             | Aturan                                | Pesan kesalahan                                            |
 | ------------------- | ---------------------------------- | ------------------------------------- | ---------------------------------------------------------- |
-| Lokasi fasilitas    | `TextFormField`                    | Wajib; minimal 5 karakter             | Lokasi fasilitas wajib diisi / Lokasi minimal 5 karakter   |
+| Lokasi fasilitas    | `DropdownButtonFormField`          | Wajib dipilih dari data master `ruang` | Lokasi wajib dipilih                                       |
 | Kategori kerusakan  | `DropdownButtonFormField`          | Wajib dipilih                         | Kategori wajib dipilih                                     |
 | Tingkat urgensi     | `DropdownButtonFormField`          | Wajib dipilih                         | Tingkat urgensi wajib dipilih                              |
 | Tanggal kejadian    | `TextFormField` + `showDatePicker` | Wajib; 30 hari terakhir s.d. hari ini | Tanggal wajib diisi                                        |
 | Jumlah unit rusak   | `TextFormField` angka              | Wajib; angka; > 0; ≤ 50               | Jumlah unit tidak boleh nol / Maksimal 50 unit per laporan |
 | Deskripsi kerusakan | `TextFormField` multiline          | Wajib; minimal 15 karakter            | Deskripsi minimal 15 karakter                              |
+
+Lokasi berubah dari kolom teks bebas menjadi dropdown sejak Minggu 10. Alasannya:
+teks bebas membuat "Gedung A", "gedung a", dan "Gedung A Lt.2" tercatat sebagai
+tiga lokasi berbeda, sehingga pemeriksaan laporan ganda tidak pernah cocok.
+Daftar lokasi kini tersimpan di koleksi `ruang` dan diisi otomatis saat pertama
+kali dibutuhkan.
 
 Hasil kirim ditampilkan lewat `SnackBar`: merah bila masih ada kolom yang salah,  
 hijau bila laporan berhasil disimpan.
@@ -106,9 +114,13 @@ lib/
   main.dart                     # init Firebase, tema, halaman pertama
   firebase_options.dart         # konfigurasi project Firebase
   data/
-    data_laporan.dart           # model Laporan, data simulasi, helper format
+    data_laporan.dart           # model Laporan dan Ruang, pemetaan Firestore
   layanan/
     auth_layanan.dart           # pembungkus Firebase Auth, aturan NIM jadi email
+    layanan_data.dart           # antarmuka sumber data + aturan ubah/hapus
+    layanan_firestore.dart      # pelaksana Firestore (dipakai aplikasi)
+    layanan_memori.dart         # tiruan untuk widget test, tanpa jaringan
+    lingkup_data.dart           # membagikan sumber data ke seluruh halaman
     pesan_galat.dart            # kode kesalahan Firebase jadi kalimat pengguna
   pages/
     cek_status_login.dart       # gerbang status login (StreamBuilder)
@@ -116,17 +128,20 @@ lib/
     halaman_konfigurasi.dart    # petunjuk bila Firebase belum disiapkan
     halaman_utama.dart          # NavigationBar / NavigationRail
     beranda_page.dart           # H2 Beranda
-    form_laporan_page.dart      # H3 Form Laporan
+    form_laporan_page.dart      # H3 Form Laporan, dipakai untuk tambah dan ubah
     laporan_saya_page.dart      # H4 Laporan Saya
-    detail_laporan_page.dart    # H5 Detail Laporan
+    detail_laporan_page.dart    # H5 Detail Laporan, dengan menu Ubah/Hapus
   theme/
     app_theme.dart              # palet, jarak, dan tema Material 3
   widgets/
     keadaan_kosong.dart         # komponen keadaan kosong yang dipakai ulang
     label_status.dart           # chip status Menunggu / Diproses / Selesai
 test/
-  widget_test.dart              # 18 test: aturan akun, login, beranda, form
-docs/                           # screenshot untuk README
+  widget_test.dart              # 34 test: akun, login, beranda, form, ubah, hapus
+docs/
+  tabel-uji-login.md            # 9 kasus uji login
+  tabel-uji-crud.md             # 9 kasus uji Firestore dan CRUD
+firestore.rules                 # aturan keamanan Firestore, disalin ke Console
 ```
 
 ## Cara menjalankan
@@ -158,7 +173,13 @@ Sebelum langkah 3, siapkan project Firebase lebih dulu di
 2. Buka **Security > Authentication > Sign-in method**, aktifkan
    **Email/Password**. Tanpa langkah ini login gagal dengan
    `operation-not-allowed`.
-3. Buka **Project settings**, klik ikon `</>` untuk mendaftarkan aplikasi web.
+3. Buka **Firestore Database > Create database**, pilih mode **Native** dan
+   lokasi `asia-southeast2` (Jakarta). Mode *Datastore* tidak didukung
+   `cloud_firestore`.
+4. Masih di Firestore, buka tab **Rules**, tempel isi `firestore.rules` dari
+   repo ini, lalu **Publish**. Tanpa langkah ini semua baca/tulis ditolak
+   dengan `permission-denied`.
+5. Buka **Project settings**, klik ikon `</>` untuk mendaftarkan aplikasi web.
 
 `flutterfire configure` menimpa `lib/firebase_options.dart` dengan nilai dari
 project Anda. Bila CLI gagal terpasang, salin objek `firebaseConfig` dari
@@ -173,7 +194,15 @@ Perintah pendukung:
 
 ```bash
 flutter analyze   # memeriksa masalah kode
-flutter test      # menjalankan 18 test tanpa menghubungi Firebase
+flutter test      # menjalankan 34 test tanpa menghubungi Firebase
+```
+
+Bila `flutter test` gagal dengan pesan `Invalid WebSocket upgrade request`,
+itu ulah proxy di komputer Anda, bukan kode. Jalankan dengan proxy
+dikosongkan:
+
+```bash
+HTTP_PROXY= HTTPS_PROXY= http_proxy= https_proxy= flutter test
 ```
 
 ## Catatan tentang autentikasi
@@ -212,19 +241,50 @@ Perlu diingat: mendaftar dua kali dengan email yang sama memang selalu gagal,
 karena Firebase menolak email duplikat. Untuk mencoba alur pendaftaran lagi,
 pakai alamat lain atau hapus akunnya di Firebase Console > Authentication > Users.
 
-## Tabel uji login
+## Tabel uji
 
-Kerangka pengujian ada di [`docs/tabel-uji-login.md`](docs/tabel-uji-login.md):
-lima kasus wajib dari materi Minggu 9 ditambah tiga kasus yang membuktikan
-sesi dikelola Firebase. Kolom "Hasil nyata" diisi setelah aplikasi dijalankan.
+| Berkas | Isi |
+| ------ | --- |
+| [`docs/tabel-uji-login.md`](docs/tabel-uji-login.md) | Sembilan kasus login: lima wajib dari materi Minggu 9 ditambah sesi bertahan, keluar, dan masuk ulang |
+| [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | Sembilan kasus Firestore dan CRUD: tambah, laporan ganda, ubah, hapus, kepemilikan, aturan keamanan |
+
+Kolom "Hasil nyata" diisi setelah aplikasi dijalankan, apa adanya — termasuk
+bila hasilnya tidak sesuai harapan.
 
 ## Catatan tentang data
 
-Data laporan masih disimpan di `List<Laporan>` di memori (`lib/data/data_laporan.dart`).  
-Laporan yang dikirim akan tampil di Beranda dan Laporan Saya selama aplikasi  
-berjalan, lalu kembali ke data simulasi awal setelah aplikasi dimuat ulang.  
-Sesi login bertahan, tetapi laporan belum: pemindahan data ke Cloud Firestore
-dilakukan pada Minggu 10.
+Sejak Minggu 10 laporan disimpan di Cloud Firestore, bukan lagi di memori.
+Tiga koleksi dipakai:
+
+| Koleksi | Isi | Siapa yang menulis |
+| ------- | --- | ------------------ |
+| `users` | Profil: `nama` untuk sapaan Beranda | Pengguna itu sendiri |
+| `ruang` | Data master lokasi: `namaRuang`, `gedung`, `lantai` | Aplikasi, sekali saat koleksi masih kosong |
+| `laporan` | Transaksi: pelapor, ruang, kategori, urgensi, tanggal, jumlah unit, deskripsi, status, waktu dibuat/diubah | Pemilik laporan |
+
+Dokumen `laporan` memakai id otomatis dari Firestore, bukan id buatan sendiri,
+sehingga dua laporan yang dikirim bersamaan tidak saling menimpa. Waktu dibuat
+dan waktu diubah diisi `FieldValue.serverTimestamp()`, jadi jam perangkat yang
+salah tidak merusak urutan.
+
+Perubahan langsung terlihat tanpa memuat ulang halaman: halaman membaca
+`snapshots()`, bukan sekali ambil. Karena itu membuka aplikasi di dua jendela
+dengan akun yang sama akan menampilkan laporan yang sama di keduanya.
+
+Pengurutan dilakukan di Dart, bukan lewat `orderBy`. Menggabungkan `where` pada
+`pelaporUid` dengan `orderBy` pada kolom lain menuntut indeks komposit yang
+butuh beberapa menit dibuat; selama indeks itu belum ada, query gagal dan layar
+kosong tanpa penjelasan.
+
+## Bila data tidak muncul
+
+| Yang terlihat | Artinya | Tindakan |
+| ------------- | ------- | -------- |
+| `permission-denied` | Aturan Firestore belum dipasang atau menolak operasi | Firestore > Rules, tempel `firestore.rules`, **Publish** |
+| Daftar kosong padahal Console berisi dokumen | Dokumen milik akun lain | Isolasi bekerja sebagaimana mestinya; masuk dengan akun pemiliknya |
+| "Gagal memuat data" berulang | Firestore belum dibuat, atau masih mode Datastore | Firestore Database > Create database > **Native** |
+| Dropdown lokasi kosong | Koleksi `ruang` gagal diisi | Periksa aturan `ruang`; pengisian awal butuh izin `create` |
+| Laporan hilang setelah refresh | Dokumen tidak pernah tersimpan | Jalankan `flutter run` dan lihat kode kesalahan di layar |
 
 ## Gaya visual
 
@@ -240,8 +300,10 @@ Mengikuti style guide mini Minggu 4. Palet sengaja dibatasi lima warna:
 - Flutter + Dart, Firebase paket Spark (tanpa billing account)
 - Autentikasi email/password, bukan OTP telepon
 - Tanpa Cloud Functions dan payment gateway. Paket dari pub.dev dibatasi pada
-  `firebase_core` dan `firebase_auth`
-- Satu peran pengguna: mahasiswa
+  `firebase_core`, `firebase_auth`, dan `cloud_firestore`
+- Satu peran pengguna: mahasiswa. Belum ada petugas yang mengubah status
+- Status laporan hanya berubah lewat Firebase Console; aplikasi menampilkannya,
+  tetapi tidak menyediakan tombol untuk menaikkannya
 
 ## Riwayat pertemuan
 
@@ -256,3 +318,5 @@ Mengikuti style guide mini Minggu 4. Palet sengaja dibatasi lima warna:
 | 7      | Form Laporan dengan validasi, SnackBar status, dan state sederhana   |
 | 8      | UTS: proposal, video presentasi, repository                          |
 | 9      | Firebase Authentication: daftar, masuk, keluar, gerbang status login |
+| 10     | Cloud Firestore: koleksi `users`/`ruang`/`laporan`, stream, data master lokasi |
+| 11     | CRUD ubah dan hapus: kepemilikan dokumen, `update()` vs `set()`, aturan keamanan |

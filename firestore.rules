@@ -1,0 +1,112 @@
+rules_version = '2';
+
+// Aturan keamanan Firestore LaporKampus.
+//
+// Cara memasang: Firebase Console -> Firestore Database -> tab Rules ->
+// tempel isi file ini -> Publish. Aturan berlaku dalam hitungan detik.
+//
+// Isi file ini adalah versi yang diperbaiki dari aturan contoh pada modul
+// Minggu 10. Perbedaannya dijelaskan di docs/tabel-uji-crud.md bagian
+// "Aturan keamanan".
+//
+// Ringkasan hak akses:
+//   users/{uid}  : hanya pemilik dokumen yang boleh membaca dan menulis.
+//   ruang        : semua pengguna masuk boleh membaca; menulis hanya untuk
+//                  mengisi data awal, dan hanya pada enam id yang dikenal.
+//   laporan      : semua pengguna masuk boleh membaca (dibutuhkan oleh
+//                  pemeriksaan laporan ganda yang membaca lintas pengguna),
+//                  tetapi menulis hanya pada dokumen miliknya sendiri.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------
+    // users/{uid} -- profil pengguna (nama yang dipakai untuk sapaan).
+    // ---------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      // create dan update dipisah dari delete dengan sengaja. Pada delete,
+      // request.resource bernilai null, sehingga syarat yang membaca
+      // request.resource.data akan selalu gagal dan penghapusan profil
+      // ditolak tanpa penjelasan.
+      allow create, update: if request.auth != null
+                            && request.auth.uid == uid
+                            && request.resource.data.nama is string
+                            && request.resource.data.nama.size() > 0;
+
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // ---------------------------------------------------------------
+    // ruang -- data master lokasi (enam dokumen, diisi sekali).
+    // ---------------------------------------------------------------
+    match /ruang/{ruangId} {
+      allow read: if request.auth != null;
+
+      // Pengisian awal dilakukan dari aplikasi saat koleksi masih kosong.
+      // Karena `create` hanya berlaku bila dokumen belum ada, aturan ini
+      // tidak bisa dipakai untuk menimpa data yang sudah terisi.
+      //
+      // `update` dan `delete` sengaja tidak diberikan: data master hanya
+      // boleh diubah lewat Firebase Console oleh pengelola.
+      allow create: if request.auth != null
+                    && ruangId in ['A201', 'A305', 'B101', 'C101', 'P202', 'R101']
+                    && request.resource.data.keys().hasOnly(
+                         ['namaRuang', 'gedung', 'lantai'])
+                    && request.resource.data.namaRuang is string
+                    && request.resource.data.namaRuang.size() > 0;
+    }
+
+    // ---------------------------------------------------------------
+    // laporan -- transaksi utama.
+    // ---------------------------------------------------------------
+    match /laporan/{laporanId} {
+      // Dibaca lintas pengguna dengan sengaja: pemeriksaan laporan ganda
+      // pada layanan_firestore.dart menanyakan "apakah ruang, kategori,
+      // dan tanggal ini sudah dilaporkan siapa pun?". Tanpa izin baca
+      // menyeluruh, pertanyaan itu gagal dengan permission-denied.
+      // Isolasi tampilan tetap dijaga oleh query where(pelaporUid == uid).
+      allow read: if request.auth != null;
+
+      // --- Tambah -----------------------------------------------------
+      // Pelapor harus dirinya sendiri, status awal selalu Menunggu, dan
+      // waktu dibuat diisi server (bukan dari jam perangkat).
+      allow create: if request.auth != null
+                    && request.resource.data.pelaporUid == request.auth.uid
+                    && request.resource.data.status == 'Menunggu'
+                    && request.resource.data.dibuatPada == request.time
+                    && request.resource.data.jumlahUnit is int
+                    && request.resource.data.jumlahUnit >= 1
+                    && request.resource.data.keys().hasOnly(
+                         ['pelaporUid', 'ruangId', 'lokasi', 'kategori',
+                          'urgensi', 'tanggal', 'jumlahUnit', 'deskripsi',
+                          'status', 'dibuatPada']);
+
+      // --- Ubah -------------------------------------------------------
+      // Hanya pemilik, hanya selagi statusnya Menunggu. Tiga field audit
+      // dibandingkan dengan nilai LAMA, sehingga pemilik pun tidak dapat
+      // memindahkan laporan ke akun lain, menaikkan statusnya sendiri,
+      // atau memalsukan tanggal dibuat.
+      //
+      // request.resource.data selalu ada pada update; yang bisa null
+      // adalah resource (dokumen lama) pada operasi delete. Itulah
+      // sebabnya delete punya blok sendiri di bawah.
+      allow update: if request.auth != null
+                    && resource.data.pelaporUid == request.auth.uid
+                    && resource.data.status == 'Menunggu'
+                    && request.resource.data.pelaporUid == resource.data.pelaporUid
+                    && request.resource.data.status == resource.data.status
+                    && request.resource.data.dibuatPada == resource.data.dibuatPada
+                    && request.resource.data.jumlahUnit is int
+                    && request.resource.data.jumlahUnit >= 1;
+
+      // --- Hapus ------------------------------------------------------
+      // Aturan pemilik dan status ditulis ulang, bukan diwarisi dari
+      // blok update, karena Firestore menilai tiap operasi secara
+      // terpisah.
+      allow delete: if request.auth != null
+                    && resource.data.pelaporUid == request.auth.uid
+                    && resource.data.status == 'Menunggu';
+    }
+  }
+}
