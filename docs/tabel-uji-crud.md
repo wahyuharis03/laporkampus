@@ -19,9 +19,11 @@ perubahan benar-benar tersimpan di server, bukan hanya di layar.
 2. Tab **Rules** → tempel isi `firestore.rules` dari repo → **Publish**.
    Console memeriksa sintaksnya saat Publish; bila ada salah tulis, ia
    menunjuk nomor barisnya dan aturan lama tetap berlaku.
-3. Jalankan aplikasi, masuk dengan akun pertama. Saat Beranda dibuka,
-   koleksi `ruang` terisi sembilan dokumen secara otomatis (Gedung A–G,
-   Perpustakaan Lantai 1 dan 2).
+3. Jalankan aplikasi, masuk dengan akun pertama, lalu buka halaman
+   **Buat Laporan**. Saat dropdown lokasi dibuka, koleksi `ruang` terisi
+   sembilan dokumen secara otomatis (Gedung A–G, Perpustakaan Lantai 1 dan 2).
+   Pengisian hanya berjalan bila koleksi masih kosong; bila berisi dokumen
+   lama, hapus dulu semua dokumennya di Console.
 4. Siapkan **akun kedua** (daftar dengan NIM lain). Akun ini dipakai pada
    kasus 6 untuk membuktikan aturan pemilik berjalan.
 

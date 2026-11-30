@@ -251,7 +251,7 @@ pakai alamat lain atau hapus akunnya di Firebase Console > Authentication > User
 | Berkas | Isi |
 | ------ | --- |
 | [`docs/tabel-uji-login.md`](docs/tabel-uji-login.md) | Sembilan kasus login: lima wajib dari materi Minggu 9 ditambah sesi bertahan, keluar, dan masuk ulang |
-| [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | Sembilan kasus Firestore dan CRUD: tambah, laporan ganda, ubah, hapus, kepemilikan, aturan keamanan |
+| [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | Sebelas kasus Firestore dan CRUD: tambah, laporan ganda, ubah, hapus, kepemilikan, aturan keamanan |
 
 Kolom "Hasil nyata" diisi setelah aplikasi dijalankan, apa adanya — termasuk
 bila hasilnya tidak sesuai harapan.
@@ -265,13 +265,18 @@ Tiga koleksi dipakai:
 | ------- | --- | ------------------ |
 | `users` | Profil: `nama` untuk sapaan Beranda | Pengguna itu sendiri |
 | `ruang` | Data master lokasi: `namaRuang`, `gedung`, `lantai` | Aplikasi, sekali saat koleksi masih kosong |
+| `laporan` | Transaksi: pelapor, ruang, kategori, urgensi, tanggal, jumlah unit, deskripsi, status, waktu dibuat/diubah | Pemilik laporan |
 
 Pengisian `ruang` sengaja hanya berjalan saat koleksi kosong, supaya data master
 tidak ditimpa setiap kali aplikasi dibuka. Konsekuensinya: kalau daftar ruang di
 kode diubah, koleksi lama **tidak** ikut berubah — hapus dulu dokumennya di
-Console. Hal yang sama berlaku untuk `users`: dokumen dibuat sekali saat
-mendaftar, atau saat masuk bila sebelumnya belum ada.
-| `laporan` | Transaksi: pelapor, ruang, kategori, urgensi, tanggal, jumlah unit, deskripsi, status, waktu dibuat/diubah | Pemilik laporan |
+Console, lalu buka halaman **Buat Laporan** agar pengisian ulang berjalan. Hal
+yang sama berlaku untuk `users`: dokumen dibuat sekali saat mendaftar, atau saat
+masuk bila sebelumnya belum ada.
+
+Isi `ruang` yang benar ada sembilan dokumen, dengan id sama persis seperti di
+`lib/data/data_laporan.dart`: `GEDUNG-A` … `GEDUNG-G`, lalu `PERPUS-1` dan
+`PERPUS-2`. Id yang berbeda dari daftar itu tidak akan terbaca oleh form.
 
 Dokumen `laporan` memakai id otomatis dari Firestore, bukan id buatan sendiri,
 sehingga dua laporan yang dikirim bersamaan tidak saling menimpa. Waktu dibuat
@@ -296,7 +301,7 @@ kosong tanpa penjelasan.
 | Daftar kosong padahal Console berisi dokumen | Dokumen milik akun lain | Isolasi bekerja sebagaimana mestinya; masuk dengan akun pemiliknya |
 | "Gagal memuat data" berulang | Firestore belum dibuat, atau masih mode Datastore | Firestore Database > Create database > **Native** |
 | Dropdown lokasi kosong | Koleksi `ruang` gagal diisi | Periksa aturan `ruang`; pengisian awal butuh izin `create` |
-| Daftar ruang masih menampilkan data lama | Koleksi `ruang` sudah berisi dokumen, sehingga pengisian otomatis dilewati | Hapus dokumen lama di Console, lalu buka Beranda lagi |
+| Daftar ruang masih menampilkan data lama | Koleksi `ruang` sudah berisi dokumen, sehingga pengisian otomatis dilewati | Hapus semua dokumen lama di Console hingga koleksi kosong, lalu buka **Buat Laporan** |
 | Sapaan masih "Selamat Datang!" | Dokumen `users/{uid}` belum ada untuk akun itu | Keluar lalu masuk sekali dengan versi terbaru; profil dibuat saat masuk |
 | Laporan hilang setelah refresh | Dokumen tidak pernah tersimpan | Jalankan `flutter run` dan lihat kode kesalahan di layar |
 
