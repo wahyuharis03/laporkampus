@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -42,6 +43,25 @@ Future<void> main() async {
     runApp(AplikasiBelumDikonfigurasi(pesan: '$e'));
     return;
   }
+
+  // Firestore di web memakai WebChannel: satu sambungan dibiarkan terbuka
+  // untuk mengalirkan perubahan. Proxy dan antivirus tertentu menahan
+  // sambungan seperti itu, sehingga permintaan tidak pernah selesai dan
+  // layar berputar tanpa pesan apa pun. Auto-detect hanya beralih ke
+  // long-polling bila WebChannel memang gagal, jadi jaringan normal tidak
+  // ikut diperlambat.
+  try {
+    FirebaseFirestore.instance.settings = const Settings(
+      webExperimentalAutoDetectLongPolling: true,
+    );
+  } catch (e) {
+    // Hot restart menjalankan ulang main() tanpa memuat ulang halaman,
+    // sedangkan instance Firestore di sisi JavaScript sudah berjalan dan
+    // pengaturannya tidak bisa diubah lagi. Muat ulang halaman (F5) supaya
+    // pengaturan ini benar-benar terpakai.
+    debugPrint('Pengaturan transport Firestore tidak diterapkan: $e');
+  }
+
   runApp(const LaporKampusApp());
 }
 

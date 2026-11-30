@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -80,7 +82,12 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
   Future<void> _muatRuang() async {
     final LayananData layanan = LingkupData.of(context).layanan;
     try {
-      List<Ruang> hasil = await layanan.ambilRuang();
+      // Batas waktu. Tanpa ini, sambungan Firestore yang tertahan membuat
+      // Future-nya menggantung selamanya: layar berputar dan tidak ada satu
+      // pun keterangan yang bisa dipakai untuk mencari sebabnya.
+      List<Ruang> hasil = await layanan
+          .ambilRuang()
+          .timeout(const Duration(seconds: 15));
       if (!mounted) return;
 
       // Ruang lama bisa saja sudah tidak ada di master data. Kalau
@@ -100,6 +107,13 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
 
       setState(() {
         _ruang = hasil;
+        _memuatRuang = false;
+      });
+    } on TimeoutException {
+      if (!mounted) return;
+      setState(() {
+        _galatRuang = 'Firestore tidak menjawab dalam 15 detik. Periksa '
+            'koneksi internet, lalu tekan Coba lagi.';
         _memuatRuang = false;
       });
     } catch (e) {
