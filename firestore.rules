@@ -12,7 +12,7 @@ rules_version = '2';
 // Ringkasan hak akses:
 //   users/{uid}  : hanya pemilik dokumen yang boleh membaca dan menulis.
 //   ruang        : semua pengguna masuk boleh membaca; menulis hanya untuk
-//                  mengisi data awal, dan hanya pada enam id yang dikenal.
+//                  mengisi data awal, dan hanya pada sembilan id yang dikenal.
 //   laporan      : semua pengguna masuk boleh membaca (dibutuhkan oleh
 //                  pemeriksaan laporan ganda yang membaca lintas pengguna),
 //                  tetapi menulis hanya pada dokumen miliknya sendiri.
@@ -38,7 +38,7 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // ruang -- data master lokasi (enam dokumen, diisi sekali).
+    // ruang -- data master lokasi (sembilan dokumen, diisi sekali).
     // ---------------------------------------------------------------
     match /ruang/{ruangId} {
       allow read: if request.auth != null;
@@ -50,7 +50,9 @@ service cloud.firestore {
       // `update` dan `delete` sengaja tidak diberikan: data master hanya
       // boleh diubah lewat Firebase Console oleh pengelola.
       allow create: if request.auth != null
-                    && ruangId in ['A201', 'A305', 'B101', 'C101', 'P202', 'R101']
+                    && ruangId in ['GEDUNG-A', 'GEDUNG-B', 'GEDUNG-C',
+                                   'GEDUNG-D', 'GEDUNG-E', 'GEDUNG-F',
+                                   'GEDUNG-G', 'PERPUS-1', 'PERPUS-2']
                     && request.resource.data.keys().hasOnly(
                          ['namaRuang', 'gedung', 'lantai'])
                     && request.resource.data.namaRuang is string

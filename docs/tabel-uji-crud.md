@@ -20,7 +20,8 @@ perubahan benar-benar tersimpan di server, bukan hanya di layar.
    Console memeriksa sintaksnya saat Publish; bila ada salah tulis, ia
    menunjuk nomor barisnya dan aturan lama tetap berlaku.
 3. Jalankan aplikasi, masuk dengan akun pertama. Saat Beranda dibuka,
-   koleksi `ruang` terisi enam dokumen secara otomatis.
+   koleksi `ruang` terisi sembilan dokumen secara otomatis (Gedung A–G,
+   Perpustakaan Lantai 1 dan 2).
 4. Siapkan **akun kedua** (daftar dengan NIM lain). Akun ini dipakai pada
    kasus 6 untuk membuktikan aturan pemilik berjalan.
 
@@ -28,8 +29,8 @@ perubahan benar-benar tersimpan di server, bukan hanya di layar.
 
 | # | Kasus uji | Langkah | Input | Hasil yang diharapkan | Hasil nyata |
 | - | --------- | ------- | ----- | --------------------- | ----------- |
-| 1 | Tambah laporan | Beranda → **Buat Laporan** → isi semua kolom → **Kirim Laporan** | Ruang A201, Listrik, Tinggi, tanggal hari ini, 2 unit | Kembali ke Beranda, laporan baru muncul paling atas, dan dokumennya ada di Console dengan `dibuatPada` terisi | |
-| 2 | Laporan ganda ditolak | Ulangi kasus 1 dengan ruang, kategori, dan tanggal yang sama | Sama seperti kasus 1 | Form tetap terbuka, muncul "Sudah ada laporan Listrik untuk Gedung A - Ruang A201 pada ..." | |
+| 1 | Tambah laporan | Beranda → **Buat Laporan** → isi semua kolom → **Kirim Laporan** | Gedung A, Listrik, Tinggi, tanggal hari ini, 2 unit | Kembali ke Beranda, laporan baru muncul paling atas, dan dokumennya ada di Console dengan `dibuatPada` terisi | |
+| 2 | Laporan ganda ditolak | Ulangi kasus 1 dengan ruang, kategori, dan tanggal yang sama | Sama seperti kasus 1 | Form tetap terbuka, muncul "Sudah ada laporan Listrik untuk Gedung A pada ..." | |
 | 3 | Ubah laporan | **Laporan Saya** → menu ⋮ → **Ubah** → ganti jumlah unit → **Simpan Perubahan** | 2 unit menjadi 5 unit | Angka berubah di daftar dan di halaman Detail; `status`, `pelaporUid`, dan `dibuatPada` tidak berubah di Console | |
 | 4 | Hapus dibatalkan | Menu ⋮ → **Hapus** → **Batal** | — | Dialog tertutup, laporan masih ada di daftar dan di Console | |
 | 5 | Hapus dikonfirmasi | Menu ⋮ → **Hapus** → **Hapus** | — | Laporan hilang dari daftar dan dari Console, muncul "Laporan ... dihapus." | |

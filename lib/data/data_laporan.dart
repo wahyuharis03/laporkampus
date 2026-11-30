@@ -147,7 +147,7 @@ DateTime? _keWaktu(Object? nilai) {
 /// Satu ruang kampus. Menjadi isi dropdown lokasi pada form laporan.
 ///
 /// Dibuat sebagai koleksi sendiri supaya lokasi tidak berupa teks bebas:
-/// "Gedung A - Ruang A201", "A201", dan "gedung a a201" tidak bisa
+/// "Gedung A", "gedung a", dan "Gedung A Lt.2" tidak bisa
 /// dikelompokkan tim Sarpras.
 class Ruang {
   const Ruang({
@@ -181,42 +181,67 @@ class Ruang {
 }
 
 /// Isi awal koleksi `ruang`. Dipakai sekali saat koleksi masih kosong.
+///
+/// Satuannya gedung, bukan nomor ruang. Alasannya: pelapor belum tentu hafal
+/// nomor ruang di tiap lantai, sedangkan gedungnya selalu diketahui. Kalau
+/// nomor ruangnya perlu disebut, pelapor memakai opsi "Lainnya" pada form.
+///
+/// Perpustakaan dipecah per lantai karena hanya gedung itu yang jumlah
+/// lantainya diketahui pasti.
 const List<Ruang> daftarRuangAwal = <Ruang>[
   Ruang(
-    idRuang: 'A201',
-    namaRuang: 'Gedung A - Ruang A201',
+    idRuang: 'GEDUNG-A',
+    namaRuang: 'Gedung A',
     gedung: 'Gedung A',
-    lantai: '2',
+    lantai: '',
   ),
   Ruang(
-    idRuang: 'A305',
-    namaRuang: 'Gedung A - Ruang A305',
-    gedung: 'Gedung A',
-    lantai: '3',
-  ),
-  Ruang(
-    idRuang: 'B101',
-    namaRuang: 'Gedung B - Lab Jaringan',
+    idRuang: 'GEDUNG-B',
+    namaRuang: 'Gedung B',
     gedung: 'Gedung B',
-    lantai: '1',
+    lantai: '',
   ),
   Ruang(
-    idRuang: 'C101',
-    namaRuang: 'Gedung C - Toilet Pria Lantai 1',
+    idRuang: 'GEDUNG-C',
+    namaRuang: 'Gedung C',
     gedung: 'Gedung C',
+    lantai: '',
+  ),
+  Ruang(
+    idRuang: 'GEDUNG-D',
+    namaRuang: 'Gedung D',
+    gedung: 'Gedung D',
+    lantai: '',
+  ),
+  Ruang(
+    idRuang: 'GEDUNG-E',
+    namaRuang: 'Gedung E',
+    gedung: 'Gedung E',
+    lantai: '',
+  ),
+  Ruang(
+    idRuang: 'GEDUNG-F',
+    namaRuang: 'Gedung F',
+    gedung: 'Gedung F',
+    lantai: '',
+  ),
+  Ruang(
+    idRuang: 'GEDUNG-G',
+    namaRuang: 'Gedung G',
+    gedung: 'Gedung G',
+    lantai: '',
+  ),
+  Ruang(
+    idRuang: 'PERPUS-1',
+    namaRuang: 'Perpustakaan Lantai 1',
+    gedung: 'Perpustakaan',
     lantai: '1',
   ),
   Ruang(
-    idRuang: 'P202',
-    namaRuang: 'Perpustakaan - Area Baca Lantai 2',
+    idRuang: 'PERPUS-2',
+    namaRuang: 'Perpustakaan Lantai 2',
     gedung: 'Perpustakaan',
     lantai: '2',
-  ),
-  Ruang(
-    idRuang: 'R101',
-    namaRuang: 'Rektorat - Ruang Rapat',
-    gedung: 'Rektorat',
-    lantai: '1',
   ),
 ];
 

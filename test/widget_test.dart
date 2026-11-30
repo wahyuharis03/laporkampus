@@ -102,8 +102,8 @@ Laporan contohLaporan({
   String id = 'l1',
   String pelaporUid = 'uji-uid',
   String status = statusMenunggu,
-  String ruangId = 'A201',
-  String lokasi = 'Gedung A - Ruang A201',
+  String ruangId = 'GEDUNG-A',
+  String lokasi = 'Gedung A',
   String kategori = 'Listrik',
   DateTime? tanggal,
   int jumlahUnit = 2,
@@ -141,7 +141,7 @@ Future<void> isiFormLengkap(
   String jumlah = '3',
   String deskripsi = 'Kabel jaringan putus sehingga praktikum terhenti.',
 }) async {
-  await pilihDropdown(tester, 0, 'Gedung B - Lab Jaringan');
+  await pilihDropdown(tester, 0, 'Gedung B');
   await pilihDropdown(tester, 1, 'Jaringan & Internet');
   await pilihDropdown(tester, 2, 'Tinggi');
 
@@ -389,7 +389,7 @@ void main() {
 
     test('Id manual dikenali sebagai lokasi manual', () {
       expect(idLokasiManualTerpakai(idLokasiManual('Gedung D')), isTrue);
-      expect(idLokasiManualTerpakai('A201'), isFalse);
+      expect(idLokasiManualTerpakai('GEDUNG-A'), isFalse);
     });
   });
 
@@ -445,15 +445,15 @@ void main() {
           contohLaporan(
             id: 'milik-orang-lain',
             pelaporUid: 'orang-lain',
-            lokasi: 'Perpustakaan - Area Baca Lantai 2',
+            lokasi: 'Perpustakaan Lantai 2',
           ),
         ],
       );
 
       await masukKeBeranda(tester);
 
-      expect(find.text('Gedung A - Ruang A201'), findsOneWidget);
-      expect(find.text('Perpustakaan - Area Baca Lantai 2'), findsNothing);
+      expect(find.text('Gedung A'), findsOneWidget);
+      expect(find.text('Perpustakaan Lantai 2'), findsNothing);
     });
 
     testWidgets('Tombol Buat Laporan membuka Form Laporan',
@@ -500,7 +500,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(layanan.semua.length, 1);
-      expect(layanan.semua.last.lokasi, 'Gedung B - Lab Jaringan');
+      expect(layanan.semua.last.lokasi, 'Gedung B');
       expect(layanan.semua.last.status, statusMenunggu);
       expect(layanan.semua.last.pelaporUid, 'uji-uid');
       expect(layanan.semua.last.dibuatPada, isNotNull);
@@ -572,7 +572,7 @@ void main() {
       await bukaFormLaporan(tester);
 
       // Ruang, kategori, dan tanggal yang sama dengan laporan contoh.
-      await pilihDropdown(tester, 0, 'Gedung A - Ruang A201');
+      await pilihDropdown(tester, 0, 'Gedung A');
       await pilihDropdown(tester, 1, 'Listrik');
       await pilihDropdown(tester, 2, 'Tinggi');
 
@@ -609,7 +609,7 @@ void main() {
 
       expect(find.widgetWithText(AppBar, 'Ubah Laporan'), findsOneWidget);
       expect(find.text('Simpan Perubahan'), findsOneWidget);
-      expect(find.text('Gedung A - Ruang A201'), findsOneWidget);
+      expect(find.text('Gedung A'), findsOneWidget);
       expect(find.text('Empat lampu di ruang kuliah mati sejak dua hari lalu.'),
           findsOneWidget);
     });
