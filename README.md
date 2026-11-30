@@ -142,6 +142,8 @@ test/
 docs/
   tabel-uji-login.md            # 9 kasus uji login
   tabel-uji-crud.md             # 11 kasus uji Firestore dan CRUD
+assets/
+  gambar/kampus.jpg             # foto dekoratif panel login dan kepala Beranda
 firestore.rules                 # aturan keamanan Firestore, disalin ke Console
 ```
 
@@ -315,9 +317,26 @@ mengubah warna primer. Palet tetap dibatasi:
   utama tinggi 52
 
 Ciri tampilan yang dipakai konsisten: kepala halaman bergradien maroon dengan
-pola lingkaran tipis, kartu putih bergaris halus tanpa bayangan tebal, chip
-status berbentuk pil dengan titik warna, dan sidebar maroon berisi merek di
-atas serta tombol Keluar di dasar.
+foto gedung di sisi kanan, kartu putih bergaris halus tanpa bayangan tebal,
+chip status berbentuk pil dengan titik warna, dan sidebar maroon berisi merek
+di atas serta tombol Keluar di dasar.
+
+## Mengganti foto pada tampilan
+
+Panel login dan kepala halaman Beranda memakai satu foto gedung sebagai latar,
+diambil dari `assets/gambar/kampus.jpg`. Foto itu **ilustrasi umum, bukan
+bangunan kampus Stikubank yang sebenarnya**.
+
+Untuk memakai foto sendiri:
+
+1. Siapkan foto mendatar (lanskap), lebar minimal 1600 px.
+2. Timpa berkas `assets/gambar/kampus.jpg` dengan nama yang sama. Kalau
+   formatnya PNG, ubah dulu ke JPG supaya ukurannya tidak membengkak.
+3. Jalankan ulang aplikasi (`flutter run`), bukan hot reload — aset baru hanya
+   terbaca setelah proses build ulang.
+
+Tidak ada kode yang perlu diubah. Kalau berkasnya hilang, halaman tetap tampil
+dengan latar maroon polos karena `FotoKampus` punya `errorBuilder`.
 
 ## Batasan project
 

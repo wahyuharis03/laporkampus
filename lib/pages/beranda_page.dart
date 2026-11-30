@@ -6,6 +6,7 @@ import '../layanan/layanan_data.dart';
 import '../layanan/lingkup_data.dart';
 import '../layanan/pesan_galat.dart';
 import '../theme/app_theme.dart';
+import '../widgets/foto_kampus.dart';
 import '../widgets/keadaan_kosong.dart';
 import '../widgets/label_status.dart';
 import 'detail_laporan_page.dart';
@@ -417,120 +418,139 @@ class _Sapuan extends StatelessWidget {
         ? 'Selamat Datang!'
         : 'Halo, $nama';
 
-    return Container(
-      clipBehavior: Clip.hardEdge,
-      decoration: BoxDecoration(
-        gradient: gradienMaroon,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: maroon.withValues(alpha: 0.22),
-            blurRadius: 26,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: <Widget>[
-          Positioned(
-            top: -70,
-            right: -40,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                shape: BoxShape.circle,
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints batas) {
+        final double lebar = batas.maxWidth;
+
+        // Di bawah 820 px foto tidak muat tanpa menabrak teks, jadi kepala
+        // halaman dibiarkan sebagai gradien bersih.
+        final bool adaFoto = lebar >= 820;
+        final double lebarFoto = adaFoto ? lebar * 0.38 : 0;
+        final double lebarTeks = adaFoto
+            ? (lebar - lebarFoto - 72).clamp(240.0, 520.0)
+            : 520.0;
+
+        return Container(
+          clipBehavior: Clip.hardEdge,
+          decoration: BoxDecoration(
+            gradient: gradienMaroon,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: maroon.withValues(alpha: 0.22),
+                blurRadius: 26,
+                offset: const Offset(0, 12),
               ),
-            ),
+            ],
           ),
-          Positioned(
-            right: -14,
-            bottom: -46,
-            child: Icon(
-              Icons.account_balance_outlined,
-              size: 170,
-              color: Colors.white.withValues(alpha: 0.04),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(26, 26, 26, 26),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  child: Text(
-                    sapaan,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+          child: Stack(
+            children: <Widget>[
+              if (adaFoto)
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: lebarFoto,
+                  child: ShaderMask(
+                    // Tepi kiri foto dilebur ke maroon, sehingga tidak ada
+                    // garis potong yang terlihat seperti gambar ditempel.
+                    shaderCallback: (Rect area) {
+                      return const LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: <Color>[
+                          Color(0x00000000),
+                          Color(0x8C000000),
+                          Color(0xE6000000),
+                          Color(0xFF000000),
+                        ],
+                        stops: <double>[0, 0.34, 0.72, 1],
+                      ).createShader(area);
+                    },
+                    blendMode: BlendMode.dstIn,
+                    child: const FotoKampus(alignment: Alignment.center),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Ada fasilitas yang perlu diperbaiki?',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    height: 1.25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Text(
-                    'Laporkan kendala fasilitas kampus agar tim Sarpras '
-                    'dapat segera menanganinya.',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.82),
-                      fontSize: 13.5,
-                      height: 1.6,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: onBuatLaporan,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: maroon,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(radiusIsian),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(26, 26, 26, 26),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.18),
+                        ),
+                      ),
+                      child: Text(
+                        sapaan,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text('Buat Laporan'),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_rounded, size: 18),
-                      ],
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Ada fasilitas yang perlu diperbaiki?',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        height: 1.25,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 10),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: lebarTeks),
+                      child: Text(
+                        'Laporkan kendala fasilitas kampus agar tim Sarpras '
+                        'dapat segera menanganinya.',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.82),
+                          fontSize: 13.5,
+                          height: 1.6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: onBuatLaporan,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: maroon,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(radiusIsian),
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text('Buat Laporan'),
+                            SizedBox(width: 8),
+                            Icon(Icons.arrow_forward_rounded, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

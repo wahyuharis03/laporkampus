@@ -7,6 +7,7 @@ import '../layanan/layanan_data.dart';
 import '../layanan/lingkup_data.dart';
 import '../layanan/pesan_galat.dart';
 import '../theme/app_theme.dart';
+import '../widgets/foto_kampus.dart';
 
 /// Halaman Login (H1 pada sitemap Minggu 3).
 ///
@@ -589,23 +590,26 @@ class _PanelMerek extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: <Widget>[
-          Positioned(
-            top: -90,
-            right: -70,
-            child: _Lingkaran(ukuran: 260, alfa: 0.07),
+          // Foto gedung sebagai latar. Ditutup lapisan maroon yang lebih
+          // tebal di sisi kiri, tempat teks berada, dan menipis ke kanan
+          // bawah supaya bangunannya masih terbaca.
+          const Positioned.fill(
+            child: FotoKampus(alignment: Alignment.bottomCenter),
           ),
-          Positioned(
-            bottom: -120,
-            left: -80,
-            child: _Lingkaran(ukuran: 320, alfa: 0.05),
-          ),
-          Positioned(
-            right: -30,
-            bottom: 40,
-            child: Icon(
-              Icons.account_balance_outlined,
-              size: 260,
-              color: Colors.white.withValues(alpha: 0.045),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    maroon.withValues(alpha: 0.97),
+                    maroon.withValues(alpha: 0.86),
+                    maroonGelap.withValues(alpha: 0.70),
+                  ],
+                  stops: const <double>[0, 0.52, 1],
+                ),
+              ),
             ),
           ),
           Padding(
