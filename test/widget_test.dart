@@ -651,6 +651,59 @@ void main() {
       );
       expect(menu.enabled, isFalse);
     });
+
+    // Kasus 2 modul Minggu 11. Berbeda dari "laporan ganda" yang menguji
+    // penambahan: di sini dokumennya sudah ada, lalu diubah sampai bentrok
+    // dengan dokumen lain. abaikanId membuat dokumen itu sendiri tidak
+    // dihitung, tetapi dokumen lain tetap harus menolak.
+    testWidgets('Ubah menjadi bentrok ditolak dan data lama utuh',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[
+          contohLaporan(id: 'l1'),
+          contohLaporan(
+            id: 'l2',
+            ruangId: 'GEDUNG-B',
+            lokasi: 'Gedung B',
+            kategori: 'Jaringan & Internet',
+          ),
+        ],
+      );
+      await bukaLaporanSaya(tester);
+
+      // Menu aksi milik kartu "Gedung B", bukan kartu pertama.
+      final Finder kartuKedua = find.ancestor(
+        of: find.text('Gedung B'),
+        matching: find.byType(Card),
+      );
+      await tester.tap(
+        find.descendant(
+          of: kartuKedua,
+          matching: find.byIcon(Icons.more_vert),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah'));
+      await tester.pumpAndSettle();
+
+      // Jadikan sama dengan laporan pertama: Gedung A, kategori Listrik.
+      await pilihDropdown(tester, 0, 'Gedung A');
+      await pilihDropdown(tester, 1, 'Listrik');
+
+      await tester.ensureVisible(find.text('Simpan Perubahan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan Perubahan'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Sudah ada laporan Listrik'), findsOneWidget);
+
+      final Laporan setelah =
+          layanan.semua.firstWhere((Laporan l) => l.id == 'l2');
+      expect(setelah.ruangId, 'GEDUNG-B');
+      expect(setelah.lokasi, 'Gedung B');
+      expect(setelah.kategori, 'Jaringan & Internet');
+      expect(layanan.semua.length, 2);
+    });
   });
 
   group('Hapus laporan', () {

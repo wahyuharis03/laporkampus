@@ -40,6 +40,14 @@ abstract class LayananData {
   Stream<String?> streamNamaPengguna(String uid);
 
   Future<void> simpanNamaPengguna({required String uid, required String nama});
+
+  /// Nama pada dokumen `users/{uid}`, atau null bila dokumennya belum ada.
+  ///
+  /// Dipakai halaman login untuk memutuskan apakah profil perlu dibuat. Akun
+  /// yang didaftarkan sebelum Minggu 10 belum punya dokumen `users`, dan tanpa
+  /// pemeriksaan ini sapaan Beranda tetap "Selamat Datang!" meskipun pengguna
+  /// keluar lalu masuk kembali.
+  Future<String?> ambilNamaPengguna(String uid);
 }
 
 /// Aturan bisnis ubah/hapus, ditulis sekali lalu dipakai kedua layanan.

@@ -141,6 +141,12 @@ class LayananMemori implements LayananData {
   }
 
   @override
+  Future<String?> ambilNamaPengguna(String uid) async {
+    final String rapi = _nama.trim();
+    return rapi.isEmpty ? null : rapi;
+  }
+
+  @override
   Future<void> simpanNamaPengguna({
     required String uid,
     required String nama,

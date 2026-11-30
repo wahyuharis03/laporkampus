@@ -113,6 +113,7 @@ class _LoginPageState extends State<LoginPage> {
     // langsung mengganti halaman sehingga context di sini tidak terpasang.
     final LayananData layanan = LingkupData.of(context).layanan;
     final String namaBaru = _nama.text.trim();
+    final String identitasDiketik = _identitas.text.trim();
 
     // Messenger akar, bukan milik halaman ini. Setelah pendaftaran berhasil
     // halaman login langsung diganti Beranda, sehingga SnackBar pada Scaffold
@@ -155,9 +156,14 @@ class _LoginPageState extends State<LoginPage> {
         }
       } else {
         await AuthLayanan.masuk(
-          identitas: _identitas.text,
+          identitas: identitasDiketik,
           password: _password.text,
         );
+
+        // Materi Minggu 10 menyebut "keluar lalu masuk kembali" sebagai cara
+        // membuat dokumen users. Itu hanya benar bila halaman masuk ikut
+        // menyiapkannya — di sinilah tempatnya.
+        await _siapkanProfil(layanan, pesan, identitasDiketik);
       }
       // Tidak ada Navigator di sini: CekStatusLogin yang memindahkan halaman.
     } on FirebaseAuthException catch (e) {
@@ -171,6 +177,54 @@ class _LoginPageState extends State<LoginPage> {
         setState(() => _sedangProses = false);
       }
     }
+  }
+
+  /// Membuat dokumen `users/{uid}` bila belum ada.
+  ///
+  /// Nama asli tidak diminta lagi saat masuk, jadi yang dipakai adalah nama
+  /// tampilan akun bila ada, atau identitas yang baru diketik (NIM). Nama
+  /// yang sudah tersimpan tidak pernah ditimpa: itulah sebabnya keberadaan
+  /// dokumen diperiksa lebih dulu, bukan langsung ditulis.
+  Future<void> _siapkanProfil(
+    LayananData layanan,
+    ScaffoldMessengerState pesan,
+    String identitas,
+  ) async {
+    final User? pengguna = AuthLayanan.penggunaAktif;
+    if (pengguna == null) return;
+
+    try {
+      final String? tersimpan = await layanan.ambilNamaPengguna(pengguna.uid);
+      if (tersimpan != null) return;
+
+      await layanan.simpanNamaPengguna(
+        uid: pengguna.uid,
+        nama: _namaCadangan(pengguna, identitas),
+      );
+    } catch (e) {
+      pesan.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Masuk berhasil, tetapi profil gagal disiapkan. '
+            '${pesanDariGalat(e)}',
+          ),
+          backgroundColor: warnaGalat,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  String _namaCadangan(User pengguna, String identitas) {
+    final String tampilan = (pengguna.displayName ?? '').trim();
+    if (tampilan.isNotEmpty) return tampilan;
+
+    final String diketik = identitas.trim();
+    if (diketik.isNotEmpty) return diketik;
+
+    final String email = pengguna.email ?? '';
+    final int posisi = email.indexOf('@');
+    return posisi > 0 ? email.substring(0, posisi) : 'Pengguna';
   }
 
   void _gantiMode() {

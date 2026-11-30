@@ -167,6 +167,15 @@ class LayananFirestore implements LayananData {
   }
 
   @override
+  Future<String?> ambilNamaPengguna(String uid) async {
+    final DocumentSnapshot<Map<String, dynamic>> snap =
+        await _db.collection('users').doc(uid).get();
+    final String? nama = snap.data()?['nama'] as String?;
+    if (nama == null || nama.trim().isEmpty) return null;
+    return nama.trim();
+  }
+
+  @override
   Future<void> simpanNamaPengguna({
     required String uid,
     required String nama,
