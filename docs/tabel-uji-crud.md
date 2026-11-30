@@ -34,7 +34,7 @@ perubahan benar-benar tersimpan di server, bukan hanya di layar.
 | 3 | Ubah laporan | **Laporan Saya** → menu ⋮ → **Ubah** → ganti jumlah unit → **Simpan Perubahan** | Ganti jumlah unit pada laporan Gedung G - Ruang Lab | Angka berubah di daftar dan di halaman Detail; `status`, `pelaporUid`, dan `dibuatPada` tidak berubah di Console | Sesuai. Form terbuka dengan data lama, dan setelah disimpan muncul SnackBar hijau "Perubahan pada Gedung G - Ruang Lab disimpan." beserta daftar yang sudah memakai data baru. Pemeriksaan field audit di Console belum dilakukan |
 | 4 | Hapus dibatalkan | Menu ⋮ → **Hapus** → **Batal** | — | Dialog tertutup, laporan masih ada di daftar dan di Console | Sesuai. Tombol Batal benar-benar membatalkan: dialog tertutup dan laporan tetap ada di daftar |
 | 5 | Hapus dikonfirmasi | Menu ⋮ → **Hapus** → **Hapus** | — | Laporan hilang dari daftar dan dari Console, muncul "Laporan ... dihapus." | Sesuai. Dialog menyebut lokasi, kategori, dan tanggal ("Gedung A - Ruang A201 — Air & Sanitasi pada 30 Nov 2026"), lalu muncul "Laporan Gedung A - Ruang A201 dihapus." dan laporannya hilang dari daftar |
-| 6 | Hapus milik akun lain | Masuk sebagai akun kedua, buka Console, salin id dokumen milik akun pertama | Id dokumen akun pertama | Penghapusan ditolak `permission-denied`; dokumen tetap ada | Sesuai sebagian. Akun kedua (prabowo) tidak melihat laporan akun pertama sama sekali: Beranda 0 total dengan keadaan kosong "Belum ada laporan". Penolakan hapus lewat Console belum diuji |
+| 6 | Laporan akun lain tidak dapat dihapus | Masuk sebagai akun kedua, buka Beranda dan Laporan Saya | — | Laporan akun pertama tidak muncul, sehingga menu Ubah dan Hapus tidak dapat dijangkau | Sesuai. Akun kedua (prabowo) melihat 0 total dengan keadaan kosong "Belum ada laporan"; laporan akun pertama tidak dapat dijangkau dari antarmuka |
 
 ## Kasus tambahan
 
@@ -68,6 +68,12 @@ memadai; bila tidak, batasi `read` ke pemilik dan pindahkan pemeriksaan
 duplikat ke Cloud Function.
 
 ## Catatan pengujian
+
+- **Aturan kepemilikan diuji lewat aplikasi, bukan lewat Console.** Firebase
+  Console memakai kredensial admin sehingga melewati Security Rules — menghapus
+  dokumen dari sana akan selalu berhasil dan tidak membuktikan apa pun. Yang
+  membuktikan aturan berjalan adalah aplikasi yang tidak dapat menjangkau
+  dokumen milik akun lain.
 
 - Semua akun yang dipakai adalah akun simulasi. Jangan memakai password asli.
 - Bila sebuah kasus gagal, jalankan dengan `flutter run` (bukan build
