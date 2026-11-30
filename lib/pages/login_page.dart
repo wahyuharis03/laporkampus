@@ -199,7 +199,11 @@ class _LoginPageState extends State<LoginPage> {
 
       await layanan.simpanNamaPengguna(
         uid: pengguna.uid,
-        nama: _namaCadangan(pengguna, identitas),
+        nama: namaCadanganProfil(
+          namaTampilan: pengguna.displayName,
+          identitas: identitas,
+          email: pengguna.email,
+        ),
       );
     } catch (e) {
       pesan.showSnackBar(
@@ -213,18 +217,6 @@ class _LoginPageState extends State<LoginPage> {
         ),
       );
     }
-  }
-
-  String _namaCadangan(User pengguna, String identitas) {
-    final String tampilan = (pengguna.displayName ?? '').trim();
-    if (tampilan.isNotEmpty) return tampilan;
-
-    final String diketik = identitas.trim();
-    if (diketik.isNotEmpty) return diketik;
-
-    final String email = pengguna.email ?? '';
-    final int posisi = email.indexOf('@');
-    return posisi > 0 ? email.substring(0, posisi) : 'Pengguna';
   }
 
   void _gantiMode() {

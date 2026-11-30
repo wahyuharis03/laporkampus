@@ -20,6 +20,34 @@ String emailDariIdentitas(String identitas) {
   return '$bersih@$domainEmailKampus';
 }
 
+/// Nama sementara untuk dokumen `users/{uid}` saat nama asli tidak diketahui.
+///
+/// Saat mendaftar, nama lengkap diisi sendiri oleh pengguna. Saat masuk, nama
+/// tidak ditanyakan lagi — jadi yang dipakai adalah nama tampilan akun, lalu
+/// identitas yang diketik. Bagian domain email dibuang supaya sapaan Beranda
+/// tidak berbunyi "Halo, wahyuudowo3@gmail.com".
+String namaCadanganProfil({
+  String? namaTampilan,
+  String? identitas,
+  String? email,
+}) {
+  final String tampilan = (namaTampilan ?? '').trim();
+  if (tampilan.isNotEmpty) return tampilan;
+
+  final String diketik = (identitas ?? '').trim();
+  if (diketik.isNotEmpty) return _tanpaDomain(diketik);
+
+  final String surat = (email ?? '').trim();
+  if (surat.isNotEmpty) return _tanpaDomain(surat);
+
+  return 'Pengguna';
+}
+
+String _tanpaDomain(String teks) {
+  final int posisi = teks.indexOf('@');
+  return posisi > 0 ? teks.substring(0, posisi) : teks;
+}
+
 /// Pembungkus tipis di atas Firebase Authentication.
 ///
 /// Halaman tidak memanggil FirebaseAuth langsung supaya aturan penamaan

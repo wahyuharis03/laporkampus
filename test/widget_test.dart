@@ -161,6 +161,26 @@ void main() {
   });
 
   group('Aturan akun', () {
+    test('Nama cadangan profil membuang domain email', () {
+      expect(
+        namaCadanganProfil(identitas: '23.01.55.0003'),
+        '23.01.55.0003',
+      );
+      expect(
+        namaCadanganProfil(identitas: 'wahyuudowo3@gmail.com'),
+        'wahyuudowo3',
+      );
+      expect(
+        namaCadanganProfil(
+          namaTampilan: 'Wahyu Hari Santosa',
+          identitas: 'apa@pun.id',
+        ),
+        'Wahyu Hari Santosa',
+      );
+      expect(namaCadanganProfil(email: 'a@b.c'), 'a');
+      expect(namaCadanganProfil(), 'Pengguna');
+    });
+
     test('NIM diubah menjadi email Firebase', () {
       expect(
         emailDariIdentitas('23.01.55.0003'),

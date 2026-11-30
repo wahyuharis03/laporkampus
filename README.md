@@ -142,7 +142,7 @@ lib/
     keadaan_kosong.dart         # komponen keadaan kosong yang dipakai ulang
     label_status.dart           # chip status Menunggu / Diproses / Selesai
 test/
-  widget_test.dart              # 39 test: akun, login, beranda, form, ubah, hapus
+  widget_test.dart              # 40 test: akun, login, beranda, form, ubah, hapus
 docs/
   tabel-uji-login.md            # 9 kasus uji login
   tabel-uji-crud.md             # 11 kasus uji Firestore dan CRUD
@@ -199,7 +199,7 @@ Perintah pendukung:
 
 ```bash
 flutter analyze   # memeriksa masalah kode
-flutter test      # menjalankan 39 test tanpa menghubungi Firebase
+flutter test      # menjalankan 40 test tanpa menghubungi Firebase
 ```
 
 Bila `flutter test` gagal dengan pesan `Invalid WebSocket upgrade request`,
