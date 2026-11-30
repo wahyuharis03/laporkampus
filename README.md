@@ -91,18 +91,23 @@ ukuran: **Beranda** dan **Laporan Saya**.
 
 | Kolom               | Widget                             | Aturan                                | Pesan kesalahan                                            |
 | ------------------- | ---------------------------------- | ------------------------------------- | ---------------------------------------------------------- |
-| Lokasi fasilitas    | `DropdownButtonFormField`          | Wajib dipilih dari data master `ruang` | Lokasi wajib dipilih                                       |
+| Lokasi fasilitas    | `DropdownButtonFormField` + teks   | Wajib dipilih; atau pilih **Lainnya** lalu isi minimal 5 karakter | Lokasi wajib dipilih / Lokasi minimal 5 karakter |
 | Kategori kerusakan  | `DropdownButtonFormField`          | Wajib dipilih                         | Kategori wajib dipilih                                     |
 | Tingkat urgensi     | `DropdownButtonFormField`          | Wajib dipilih                         | Tingkat urgensi wajib dipilih                              |
 | Tanggal kejadian    | `TextFormField` + `showDatePicker` | Wajib; 30 hari terakhir s.d. hari ini | Tanggal wajib diisi                                        |
 | Jumlah unit rusak   | `TextFormField` angka              | Wajib; angka; > 0; ≤ 50               | Jumlah unit tidak boleh nol / Maksimal 50 unit per laporan |
 | Deskripsi kerusakan | `TextFormField` multiline          | Wajib; minimal 15 karakter            | Deskripsi minimal 15 karakter                              |
 
-Lokasi berubah dari kolom teks bebas menjadi dropdown sejak Minggu 10. Alasannya:
-teks bebas membuat "Gedung A", "gedung a", dan "Gedung A Lt.2" tercatat sebagai
-tiga lokasi berbeda, sehingga pemeriksaan laporan ganda tidak pernah cocok.
-Daftar lokasi kini tersimpan di koleksi `ruang` dan diisi otomatis saat pertama
-kali dibutuhkan.
+Lokasi memakai dropdown sejak Minggu 10, tetapi tidak tertutup untuk ruang di
+luar daftar. Alasannya: teks bebas membuat "Gedung A", "gedung a", dan
+"Gedung A Lt.2" tercatat sebagai tiga lokasi berbeda, sehingga pemeriksaan
+laporan ganda tidak pernah cocok. Karena itu ruang yang sudah dikenal dipilih
+dari koleksi `ruang`, sedangkan lokasi lain lewat opsi **Lainnya (isi manual)**.
+
+Lokasi manual tetap mendapat id yang stabil: `Gedung D - Ruang D303` disimpan
+sebagai `manual-gedung-d-ruang-d303`. Dengan begitu dua orang yang mengetik
+tempat yang sama — beda huruf besar-kecil atau spasi — tetap terdeteksi sebagai
+duplikat.
 
 Hasil kirim ditampilkan lewat `SnackBar`: merah bila masih ada kolom yang salah,  
 hijau bila laporan berhasil disimpan.

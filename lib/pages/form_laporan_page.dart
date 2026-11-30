@@ -29,11 +29,16 @@ class FormLaporanPage extends StatefulWidget {
 }
 
 class _FormLaporanPageState extends State<FormLaporanPage> {
+  /// Nilai dropdown untuk pilihan "Lainnya". Tidak pernah dikirim ke
+  /// Firestore; saat disimpan ia diganti id dari [idLokasiManual].
+  static const String _idLainnya = '__lainnya__';
+
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController _tanggalController = TextEditingController();
   final TextEditingController _jumlahController = TextEditingController();
   final TextEditingController _deskripsiController = TextEditingController();
+  final TextEditingController _lokasiController = TextEditingController();
 
   String? _ruangId;
   String? _kategori;
@@ -47,13 +52,25 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
 
   bool get _modeUbah => widget.laporanAwal != null;
 
+  /// True bila pengguna memilih "Lainnya" dan mengisi lokasi sendiri.
+  bool get _lokasiManual => _ruangId == _idLainnya;
+
   @override
   void initState() {
     super.initState();
 
     final Laporan? awal = widget.laporanAwal;
     if (awal != null) {
-      _ruangId = awal.ruangId;
+      // Laporan lama bisa berasal dari lokasi manual (id berawalan
+      // "manual-"), atau dari ruang yang sudah dihapus dari master data.
+      // Keduanya ditampilkan sebagai isian manual supaya teks aslinya tidak
+      // hilang saat diubah.
+      if (idLokasiManualTerpakai(awal.ruangId)) {
+        _ruangId = _idLainnya;
+        _lokasiController.text = awal.lokasi;
+      } else {
+        _ruangId = awal.ruangId;
+      }
       _kategori = awal.kategori;
       _urgensi = awal.urgensi;
       _tanggal = awal.tanggal;
@@ -76,13 +93,11 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
     _tanggalController.dispose();
     _jumlahController.dispose();
     _deskripsiController.dispose();
+    _lokasiController.dispose();
     super.dispose();
   }
 
   Future<void> _muatRuang() async {
-    // Jejak sementara untuk mencari sebab layar berputar. Muncul di Console
-    // browser saat flutter run; hapus setelah masalahnya ketemu.
-    debugPrint('[ruang] mulai memuat');
     try {
       // LingkupData.of ikut di dalam try. Kalau ia melempar (mis. halaman
       // dibuka di luar lingkup), kegagalannya berubah menjadi pesan, bukan
@@ -95,22 +110,20 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
       List<Ruang> hasil = await layanan
           .ambilRuang()
           .timeout(const Duration(seconds: 15));
-      debugPrint('[ruang] selesai: ${hasil.length} ruang');
       if (!mounted) return;
 
-      // Ruang lama bisa saja sudah tidak ada di master data. Kalau
-      // dibiarkan, dropdown akan gagal karena nilainya tidak ada di daftar.
-      if (_ruangId != null &&
-          !hasil.any((Ruang r) => r.idRuang == _ruangId)) {
-        hasil = <Ruang>[
-          ...hasil,
-          Ruang(
-            idRuang: _ruangId!,
-            namaRuang: widget.laporanAwal?.lokasi ?? _ruangId!,
-            gedung: '',
-            lantai: '',
-          ),
-        ];
+      // Ruang lama bisa saja sudah tidak ada di master data. Kalau dibiarkan,
+      // dropdown akan gagal karena nilainya tidak ada di daftar. Solusinya:
+      // pindahkan ke isian manual dengan teks lokasi aslinya, bukan membuat
+      // entri ruang palsu yang hanya hidup di layar ini.
+      final String? idTersimpan = _ruangId;
+      if (idTersimpan != null &&
+          idTersimpan != _idLainnya &&
+          !hasil.any((Ruang r) => r.idRuang == idTersimpan)) {
+        _ruangId = _idLainnya;
+        if (_lokasiController.text.isEmpty) {
+          _lokasiController.text = widget.laporanAwal?.lokasi ?? idTersimpan;
+        }
       }
 
       setState(() {
@@ -118,7 +131,6 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
         _memuatRuang = false;
       });
     } on TimeoutException {
-      debugPrint('[ruang] timeout 15 detik');
       if (!mounted) return;
       setState(() {
         _galatRuang = 'Firestore tidak menjawab dalam 15 detik. Pastikan '
@@ -127,7 +139,6 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
         _memuatRuang = false;
       });
     } catch (e) {
-      debugPrint('[ruang] galat: $e');
       if (!mounted) return;
       setState(() {
         _galatRuang = pesanDariGalat(e);
@@ -140,6 +151,14 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
 
   String? _validasiRuang(String? nilai) {
     if (nilai == null || nilai.isEmpty) return 'Ruang wajib dipilih';
+    return null;
+  }
+
+  /// Dipakai hanya saat pengguna memilih "Lainnya".
+  String? _validasiLokasiManual(String? nilai) {
+    final String teks = (nilai ?? '').trim();
+    if (teks.isEmpty) return 'Lokasi wajib diisi';
+    if (teks.length < 5) return 'Lokasi minimal 5 karakter';
     return null;
   }
 
@@ -218,14 +237,25 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
       return;
     }
 
-    final Ruang ruang = _ruang.firstWhere(
-      (Ruang r) => r.idRuang == _ruangId,
-    );
+    // Lokasi bisa berasal dari dropdown atau dari isian manual. Keduanya
+    // disatukan di sini supaya sisa kode tidak perlu tahu asalnya.
+    final String lokasi;
+    final String ruangId;
+    if (_lokasiManual) {
+      lokasi = _lokasiController.text.trim();
+      ruangId = idLokasiManual(lokasi);
+    } else {
+      final Ruang ruang = _ruang.firstWhere(
+        (Ruang r) => r.idRuang == _ruangId,
+      );
+      lokasi = ruang.namaRuang;
+      ruangId = ruang.idRuang;
+    }
 
     final Laporan data = Laporan(
       pelaporUid: widget.uid,
-      ruangId: ruang.idRuang,
-      lokasi: ruang.namaRuang,
+      ruangId: ruangId,
+      lokasi: lokasi,
       kategori: _kategori!,
       urgensi: _urgensi!,
       tanggal: _tanggal!,
@@ -249,8 +279,8 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
         SnackBar(
           content: Text(
             _modeUbah
-                ? 'Perubahan pada ${ruang.namaRuang} disimpan.'
-                : 'Laporan untuk ${ruang.namaRuang} berhasil dikirim.',
+                ? 'Perubahan pada $lokasi disimpan.'
+                : 'Laporan untuk $lokasi berhasil dikirim.',
           ),
           backgroundColor: warnaBerhasil,
           behavior: SnackBarBehavior.floating,
@@ -513,27 +543,53 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
       );
     }
 
-    return DropdownButtonFormField<String>(
-      isExpanded: true,
-      decoration: const InputDecoration(
-        labelText: 'Ruang / lokasi fasilitas *',
-      ),
-      hint: const Text('Pilih ruang'),
-      initialValue: _ruangId,
-      items: <DropdownMenuItem<String>>[
-        for (final Ruang ruang in _ruang)
-          DropdownMenuItem<String>(
-            value: ruang.idRuang,
-            child: Text(
-              ruang.namaRuang,
-              overflow: TextOverflow.ellipsis,
-            ),
+    // Dua pilihan dalam satu kolom: ruang dari data master, atau isian
+    // manual untuk lokasi yang belum terdaftar. Yang kedua sengaja tidak
+    // menghapus dropdown, karena ruang yang sudah dikenal tetap lebih baik
+    // dipilih daripada diketik (mencegah "Gedung A" dan "gedung a").
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Ruang / lokasi fasilitas *',
           ),
+          hint: const Text('Pilih ruang'),
+          initialValue: _ruangId,
+          items: <DropdownMenuItem<String>>[
+            for (final Ruang ruang in _ruang)
+              DropdownMenuItem<String>(
+                value: ruang.idRuang,
+                child: Text(
+                  ruang.namaRuang,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            const DropdownMenuItem<String>(
+              value: _idLainnya,
+              child: Text('Lainnya (isi manual)'),
+            ),
+          ],
+          onChanged: (String? nilai) {
+            setState(() => _ruangId = nilai);
+          },
+          validator: _validasiRuang,
+        ),
+        if (_lokasiManual) ...<Widget>[
+          const SizedBox(height: jarakKecil),
+          TextFormField(
+            controller: _lokasiController,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Nama lokasi *',
+              hintText: 'Contoh: Gedung D - Ruang D303',
+              helperText: 'Tulis nama gedung dan ruangnya, minimal 5 karakter',
+            ),
+            validator: _validasiLokasiManual,
+          ),
+        ],
       ],
-      onChanged: (String? nilai) {
-        setState(() => _ruangId = nilai);
-      },
-      validator: _validasiRuang,
     );
   }
 }

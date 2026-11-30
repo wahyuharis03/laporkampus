@@ -379,6 +379,20 @@ void main() {
     });
   });
 
+  group('Lokasi manual', () {
+    test('Huruf besar-kecil dan spasi berlebih menghasilkan id yang sama', () {
+      expect(
+        idLokasiManual('Gedung D - Ruang D303'),
+        idLokasiManual('gedung  d   ruang d303'),
+      );
+    });
+
+    test('Id manual dikenali sebagai lokasi manual', () {
+      expect(idLokasiManualTerpakai(idLokasiManual('Gedung D')), isTrue);
+      expect(idLokasiManualTerpakai('A201'), isFalse);
+    });
+  });
+
   group('Beranda dan form', () {
     testWidgets('Beranda memakai NavigationBar di layar ponsel',
         (WidgetTester tester) async {
@@ -491,6 +505,65 @@ void main() {
       expect(layanan.semua.last.pelaporUid, 'uji-uid');
       expect(layanan.semua.last.dibuatPada, isNotNull);
       expect(find.widgetWithText(AppBar, 'Beranda'), findsOneWidget);
+    });
+
+    testWidgets('Lokasi di luar daftar bisa diisi manual',
+        (WidgetTester tester) async {
+      await bukaFormLaporan(tester);
+
+      // Kolom tambahan membuat form lebih panjang dari layar uji bawaan,
+      // sehingga tombol kirim tidak ikut dibangun ListView. Layar ditinggikan
+      // supaya seluruh form terlihat tanpa perlu menggulir di dalam uji.
+      tester.view.physicalSize = const Size(412, 1500);
+      await tester.pumpAndSettle();
+
+      await pilihDropdown(tester, 0, 'Lainnya (isi manual)');
+      expect(find.text('Nama lokasi *'), findsOneWidget);
+
+      // Setelah kolom manual muncul, urutan TextFormField bergeser:
+      // 0 = nama lokasi, 1 = tanggal, 2 = jumlah, 3 = deskripsi.
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'Gedung D - Ruang D303',
+      );
+
+      await pilihDropdown(tester, 1, 'Listrik');
+      await pilihDropdown(tester, 2, 'Rendah');
+
+      await tester.tap(find.byType(TextFormField).at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).at(2), '2');
+      await tester.enterText(
+        find.byType(TextFormField).at(3),
+        'Stop kontak di ruang D303 mengeluarkan percikan saat dipakai.',
+      );
+
+      await tester.tap(find.text('Kirim Laporan'));
+      await tester.pumpAndSettle();
+
+      expect(layanan.semua.length, 1);
+      expect(layanan.semua.last.lokasi, 'Gedung D - Ruang D303');
+      expect(layanan.semua.last.ruangId, 'manual-gedung-d-ruang-d303');
+    });
+
+    testWidgets('Lokasi manual wajib diisi minimal 5 karakter',
+        (WidgetTester tester) async {
+      await bukaFormLaporan(tester);
+
+      tester.view.physicalSize = const Size(412, 1500);
+      await tester.pumpAndSettle();
+
+      await pilihDropdown(tester, 0, 'Lainnya (isi manual)');
+      await tester.enterText(find.byType(TextFormField).at(0), 'D3');
+
+      await tester.tap(find.text('Kirim Laporan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lokasi minimal 5 karakter'), findsOneWidget);
+      expect(layanan.semua, isEmpty);
     });
 
     testWidgets('Laporan ganda ditolak dan form tetap terbuka',

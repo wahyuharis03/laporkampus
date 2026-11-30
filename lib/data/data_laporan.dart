@@ -266,6 +266,26 @@ String tanggalIso(DateTime tanggal) {
   return '${tanggal.year.toString().padLeft(4, '0')}-$bulan-$hari';
 }
 
+/// Mengubah lokasi yang diketik pengguna menjadi pengenal yang stabil.
+///
+/// Dipakai saat pengguna memilih "Lainnya" pada kolom ruang, karena lokasi
+/// itu tidak ada di koleksi `ruang` sehingga tidak punya id sendiri.
+///
+/// Bentuknya disamakan supaya pemeriksaan laporan ganda tetap bekerja:
+/// "Gedung D - Ruang D303" dan "gedung d - ruang d303" menghasilkan id yang
+/// sama, jadi dua orang yang melaporkan tempat yang sama tetap terdeteksi
+/// sebagai duplikat.
+String idLokasiManual(String nama) {
+  final String rapi = nama
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  return 'manual-$rapi';
+}
+
+/// Penanda bahwa sebuah laporan memakai lokasi yang diisi manual.
+bool idLokasiManualTerpakai(String ruangId) => ruangId.startsWith('manual-');
+
 DateTime tanggalDariIso(String iso) {
   final List<String> bagian = iso.split('-');
   if (bagian.length != 3) return DateTime.now();
