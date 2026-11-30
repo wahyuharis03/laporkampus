@@ -590,9 +590,9 @@ class _PanelMerek extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: <Widget>[
-          // Foto gedung sebagai latar. Ditutup lapisan maroon yang lebih
-          // tebal di sisi kiri, tempat teks berada, dan menipis ke kanan
-          // bawah supaya bangunannya masih terbaca.
+          // Foto gedung sebagai latar. Ditutup lapisan maroon yang tebal di
+          // bagian atas, tempat judul berada, lalu menipis ke bawah supaya
+          // menara dan papan nama gerbang kampus tetap terbaca.
           const Positioned.fill(
             child: FotoKampus(alignment: Alignment.bottomCenter),
           ),
@@ -600,14 +600,14 @@ class _PanelMerek extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                   colors: <Color>[
-                    maroon.withValues(alpha: 0.97),
-                    maroon.withValues(alpha: 0.86),
-                    maroonGelap.withValues(alpha: 0.70),
+                    maroonGelap.withValues(alpha: 0.95),
+                    maroon.withValues(alpha: 0.84),
+                    maroon.withValues(alpha: 0.58),
                   ],
-                  stops: const <double>[0, 0.52, 1],
+                  stops: const <double>[0, 0.54, 1],
                 ),
               ),
             ),

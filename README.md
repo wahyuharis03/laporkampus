@@ -143,7 +143,7 @@ docs/
   tabel-uji-login.md            # 9 kasus uji login
   tabel-uji-crud.md             # 11 kasus uji Firestore dan CRUD
 assets/
-  gambar/kampus.jpg             # foto dekoratif panel login dan kepala Beranda
+  gambar/kampus.jpg             # foto gerbang kampus, latar login dan Beranda
 firestore.rules                 # aturan keamanan Firestore, disalin ke Console
 ```
 
@@ -323,16 +323,21 @@ di atas serta tombol Keluar di dasar.
 
 ## Mengganti foto pada tampilan
 
-Panel login dan kepala halaman Beranda memakai satu foto gedung sebagai latar,
-diambil dari `assets/gambar/kampus.jpg`. Foto itu **ilustrasi umum, bukan
-bangunan kampus Stikubank yang sebenarnya**.
+Panel login dan kepala halaman Beranda memakai satu foto sebagai latar, diambil
+dari `assets/gambar/kampus.jpg`. Isinya foto asli gerbang dan menara Universitas
+Stikubank, sudah dipotong pada sisi kiri supaya spanduk promosi yang ada di foto
+aslinya tidak ikut terbawa.
 
 Untuk memakai foto sendiri:
 
-1. Siapkan foto mendatar (lanskap), lebar minimal 1600 px.
-2. Timpa berkas `assets/gambar/kampus.jpg` dengan nama yang sama. Kalau
+1. Pilih foto yang masih terbaca setelah ditutup lapisan maroon, lalu potong
+   bagian yang ramai (spanduk, papan iklan) supaya tidak mengganggu teks.
+2. Ukuran berkas sekarang 335 × 490 px dengan orientasi tegak. Panel login
+   memang tinggi, jadi potongan tegak lebih pas daripada foto lanskap lebar —
+   foto lanskap akan terpotong jadi jalur tipis.
+3. Timpa berkas `assets/gambar/kampus.jpg` dengan nama yang sama. Kalau
    formatnya PNG, ubah dulu ke JPG supaya ukurannya tidak membengkak.
-3. Jalankan ulang aplikasi (`flutter run`), bukan hot reload — aset baru hanya
+4. Jalankan ulang aplikasi (`flutter run`), bukan hot reload — aset baru hanya
    terbaca setelah proses build ulang.
 
 Tidak ada kode yang perlu diubah. Kalau berkasnya hilang, halaman tetap tampil
