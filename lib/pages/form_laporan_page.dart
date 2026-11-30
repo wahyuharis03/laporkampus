@@ -80,14 +80,22 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
   }
 
   Future<void> _muatRuang() async {
-    final LayananData layanan = LingkupData.of(context).layanan;
+    // Jejak sementara untuk mencari sebab layar berputar. Muncul di Console
+    // browser saat flutter run; hapus setelah masalahnya ketemu.
+    debugPrint('[ruang] mulai memuat');
     try {
+      // LingkupData.of ikut di dalam try. Kalau ia melempar (mis. halaman
+      // dibuka di luar lingkup), kegagalannya berubah menjadi pesan, bukan
+      // spinner yang tidak pernah berhenti.
+      final LayananData layanan = LingkupData.of(context).layanan;
+
       // Batas waktu. Tanpa ini, sambungan Firestore yang tertahan membuat
       // Future-nya menggantung selamanya: layar berputar dan tidak ada satu
       // pun keterangan yang bisa dipakai untuk mencari sebabnya.
       List<Ruang> hasil = await layanan
           .ambilRuang()
           .timeout(const Duration(seconds: 15));
+      debugPrint('[ruang] selesai: ${hasil.length} ruang');
       if (!mounted) return;
 
       // Ruang lama bisa saja sudah tidak ada di master data. Kalau
@@ -110,6 +118,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
         _memuatRuang = false;
       });
     } on TimeoutException {
+      debugPrint('[ruang] timeout 15 detik');
       if (!mounted) return;
       setState(() {
         _galatRuang = 'Firestore tidak menjawab dalam 15 detik. Periksa '
@@ -117,6 +126,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
         _memuatRuang = false;
       });
     } catch (e) {
+      debugPrint('[ruang] galat: $e');
       if (!mounted) return;
       setState(() {
         _galatRuang = pesanDariGalat(e);
@@ -434,6 +444,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: jarakSedang),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             SizedBox(
               width: 16,
@@ -441,9 +452,21 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
               child: CircularProgressIndicator(strokeWidth: 2, color: maroon),
             ),
             SizedBox(width: jarakKecil),
-            Text(
-              'Memuat daftar ruang...',
-              style: TextStyle(fontSize: 13, color: teksSekunder),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Memuat daftar ruang...',
+                    style: TextStyle(fontSize: 13, color: teksSekunder),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Menunggu Firestore, paling lama 15 detik.',
+                    style: TextStyle(fontSize: 12, color: teksSekunder),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
