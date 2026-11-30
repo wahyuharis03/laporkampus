@@ -74,7 +74,6 @@ duplikat ke Cloud Function.
   dokumen dari sana akan selalu berhasil dan tidak membuktikan apa pun. Yang
   membuktikan aturan berjalan adalah aplikasi yang tidak dapat menjangkau
   dokumen milik akun lain.
-
 - Semua akun yang dipakai adalah akun simulasi. Jangan memakai password asli.
 - Bila sebuah kasus gagal, jalankan dengan `flutter run` (bukan build
   release) supaya kode kesalahan asli Firebase ikut tampil di layar.
