@@ -68,10 +68,11 @@ rancangan collection Firestore. Sumbernya ada di
 | -------------- |
 | ![Detail laporan](docs/screenshot-detail-laporan.png) |
 
-Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome. Tangkapan
-layar Beranda, Laporan Saya, dan Detail masih memakai data simulasi dari
-sebelum Firestore dipakai; ketiganya akan diperbarui setelah ada laporan
-sungguhan di koleksi `laporan`. Tidak ada data pribadi di dalamnya.
+Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome. Enam di
+antaranya diambil pada 30 Oktober 2026, sebelum Firestore dipakai: isinya masih
+data simulasi, dan kolom lokasi pada Form Laporan masih berupa teks bebas,
+bukan dropdown. Aplikasi yang berjalan sekarang memakai data sungguhan dari
+koleksi `laporan`. Tidak ada data pribadi di dalamnya.
 
 ## Halaman dan navigasi
 

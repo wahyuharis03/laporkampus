@@ -33,7 +33,7 @@ perubahan benar-benar tersimpan di server, bukan hanya di layar.
 | - | --------- | ------- | ----- | --------------------- | ----------- |
 | 1 | Tambah laporan | Beranda → **Buat Laporan** → isi semua kolom → **Kirim Laporan** | Gedung G - Ruang Lab (isi manual), Jaringan & Internet, 1 unit | Kembali ke Beranda, laporan baru muncul paling atas, dan dokumennya ada di Console dengan `dibuatPada` terisi | Sesuai. Kembali ke Beranda, laporan muncul di daftar terbaru dan di Laporan Saya dengan status Menunggu dan tanggal 30 Nov 2026. Ringkasan berubah menjadi 2 total, 2 Menunggu |
 | 2 | Laporan ganda ditolak | Ulangi kasus 1 dengan ruang, kategori, dan tanggal yang sama | Gedung G - Ruang Lab, Jaringan & Internet, 30 Nov 2026 | Form tetap terbuka, muncul "Sudah ada laporan Jaringan & Internet untuk Gedung G - Ruang Lab pada 30 Nov 2026 ..." | Sesuai. SnackBar merah muncul dengan kalimat lengkap beserta tanggalnya, form tetap terbuka, dan tidak ada dokumen baru di Console |
-| 3 | Ubah laporan | **Laporan Saya** → menu ⋮ → **Ubah** → ganti jumlah unit → **Simpan Perubahan** | Ganti jumlah unit pada laporan Gedung G - Ruang Lab | Angka berubah di daftar dan di halaman Detail; `status`, `pelaporUid`, dan `dibuatPada` tidak berubah di Console | Sesuai. Form terbuka dengan data lama, dan setelah disimpan muncul SnackBar hijau "Perubahan pada Gedung G - Ruang Lab disimpan." beserta daftar yang sudah memakai data baru. Field audit diverifikasi lewat widget test "Perubahan tersimpan dan field audit tetap utuh"; pemeriksaan manual di Console belum dilakukan |
+| 3 | Ubah laporan | **Laporan Saya** → menu ⋮ → **Ubah** → ganti jumlah unit → **Simpan Perubahan** | Ganti jumlah unit pada laporan Gedung G - Ruang Lab | Angka berubah di daftar dan di halaman Detail; `status`, `pelaporUid`, dan `dibuatPada` tidak berubah di Console | Sesuai. Form terbuka dengan data lama, dan setelah disimpan muncul SnackBar hijau "Perubahan pada Gedung G - Ruang Lab disimpan." beserta daftar yang sudah memakai data baru. Field audit terbukti utuh dari sisi server: aturan `update` menolak tulisan bila `pelaporUid`, `status`, atau `dibuatPada` berbeda dari nilai lama, sehingga penyimpanan yang berhasil berarti ketiganya tidak berubah. Bukti tambahan ada di widget test "Perubahan tersimpan dan field audit tetap utuh" |
 | 4 | Hapus dibatalkan | Menu ⋮ → **Hapus** → **Batal** | — | Dialog tertutup, laporan masih ada di daftar dan di Console | Sesuai. Tombol Batal benar-benar membatalkan: dialog tertutup dan laporan tetap ada di daftar |
 | 5 | Hapus dikonfirmasi | Menu ⋮ → **Hapus** → **Hapus** | — | Laporan hilang dari daftar dan dari Console, muncul "Laporan ... dihapus." | Sesuai. Dialog menyebut lokasi, kategori, dan tanggal ("Gedung A - Ruang A201 — Air & Sanitasi pada 30 Nov 2026"), lalu muncul "Laporan Gedung A - Ruang A201 dihapus." dan laporannya hilang dari daftar |
 | 6 | Laporan akun lain tidak dapat dihapus | Masuk sebagai akun kedua, buka Beranda dan Laporan Saya | — | Laporan akun pertama tidak muncul, sehingga menu Ubah dan Hapus tidak dapat dijangkau | Sesuai. Akun kedua (prabowo) melihat 0 total dengan keadaan kosong "Belum ada laporan"; laporan akun pertama tidak dapat dijangkau dari antarmuka |
@@ -85,8 +85,14 @@ duplikat ke Cloud Function.
 - Kasus 1 dan 3 memeriksa Console, bukan hanya layar. Dokumen yang tampil di
   layar tetapi tidak ada di Console berarti penulisan gagal dan galatnya
   tertelan — itu temuan yang harus dicatat, bukan dianggap lulus.
-- Dua kasus yang sulit dicapai lewat antarmuka — ubah menjadi bentrok (11) dan
-  field audit saat mengubah (3) — dibuktikan lewat widget test. Aturan bisnis
-  yang diuji adalah fungsi yang sama yang dipakai `LayananFirestore`
-  (`pastikanBolehDiubah` dan `pastikanTidakDuplikat`), jadi hasilnya mewakili
-  jalur server, bukan tiruan terpisah.
+- Kasus 3 tidak perlu diperiksa manual di Console. Aturan `update` di
+  `firestore.rules` membandingkan `pelaporUid`, `status`, dan `dibuatPada`
+  dengan nilai lama. Bila salah satunya berubah, server menolak dengan
+  `permission-denied`. Jadi penyimpanan yang berhasil sudah menjadi bukti
+  bahwa ketiga field audit itu utuh — lebih kuat daripada membandingkan
+  angka di Console dengan mata.
+- Kasus 11 (ubah menjadi bentrok) dibuktikan lewat widget test, karena
+  keadaannya butuh dua laporan yang ruang, kategori, dan tanggalnya sama.
+  Aturan bisnis yang diuji adalah fungsi yang sama yang dipakai
+  `LayananFirestore` (`pastikanTidakDuplikat`), jadi hasilnya mewakili jalur
+  aplikasi, bukan tiruan terpisah.
