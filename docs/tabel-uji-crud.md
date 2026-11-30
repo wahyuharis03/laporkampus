@@ -56,7 +56,7 @@ mentah dari modul Minggu 10. Perbaikannya:
 | Kepemilikan | `resource.data.pelaporUid == request.auth.uid` saja | Ditambah perbandingan `request.resource.data.pelaporUid` dengan nilai lama | Tanpa ini pemilik bisa mengubah `pelaporUid` dan "menghibahkan" laporannya ke akun lain |
 | Status | Tidak diperiksa | `status` wajib tetap `Menunggu` saat diubah dan dihapus | Mencegah pelapor menaikkan statusnya sendiri menjadi `Selesai` |
 | Waktu dibuat | Tidak diperiksa | `dibuatPada` wajib sama dengan nilai lama | Mencegah pemalsuan tanggal laporan |
-| `ruang` | Tidak diatur | Baca untuk semua pengguna masuk; `create` hanya untuk enam id yang dikenal | Data master tidak boleh diubah dari aplikasi, tetapi pengisian awal tetap berjalan |
+| `ruang` | Tidak diatur | Baca untuk semua pengguna masuk; `create` hanya untuk sembilan id yang dikenal (GEDUNG-A…G, PERPUS-1, PERPUS-2) | Data master tidak boleh diubah dari aplikasi, tetapi pengisian awal tetap berjalan |
 | `users` | Tidak diatur | Hanya pemilik dokumen | Profil berisi nama; tidak ada alasan pengguna lain membacanya |
 
 Satu hal yang **sengaja longgar**: `laporan` boleh dibaca semua pengguna
