@@ -13,6 +13,16 @@ String pesanDariGalat(Object galat) {
 
   final String teks = galat.toString();
 
+  // Kasus yang paling membingungkan: Firestore belum pernah dibuat. Server
+  // menjawab 403 SERVICE_DISABLED, dan SDK menganggapnya gangguan sementara
+  // sehingga mencoba ulang tanpa henti. Tanpa pemetaan ini, gejalanya cuma
+  // layar berputar tanpa pesan.
+  if (teks.contains('SERVICE_DISABLED') ||
+      teks.contains('has not been used in project')) {
+    return 'Cloud Firestore belum dibuat di project ini. Buka Firebase '
+        'Console > Firestore Database > Create database, lalu Publish isi '
+        'firestore.rules.';
+  }
   if (teks.contains('permission-denied')) {
     return 'Ditolak server. Security Rules kepemilikan belum di-Publish, '
         'atau laporan ini bukan milik Anda.';

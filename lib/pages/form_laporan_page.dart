@@ -121,8 +121,9 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
       debugPrint('[ruang] timeout 15 detik');
       if (!mounted) return;
       setState(() {
-        _galatRuang = 'Firestore tidak menjawab dalam 15 detik. Periksa '
-            'koneksi internet, lalu tekan Coba lagi.';
+        _galatRuang = 'Firestore tidak menjawab dalam 15 detik. Pastikan '
+            'database Firestore sudah dibuat di Firebase Console, periksa '
+            'koneksi, lalu tekan Coba lagi.';
         _memuatRuang = false;
       });
     } catch (e) {

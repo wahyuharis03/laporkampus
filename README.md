@@ -280,6 +280,7 @@ kosong tanpa penjelasan.
 
 | Yang terlihat | Artinya | Tindakan |
 | ------------- | ------- | -------- |
+| "Memuat daftar ruang..." berputar tanpa henti | Firestore belum pernah dibuat, sehingga server menjawab `SERVICE_DISABLED` dan SDK mencoba ulang diam-diam | Firestore Database > **Create database** > Native > `asia-southeast2` |
 | `permission-denied` | Aturan Firestore belum dipasang atau menolak operasi | Firestore > Rules, tempel `firestore.rules`, **Publish** |
 | Daftar kosong padahal Console berisi dokumen | Dokumen milik akun lain | Isolasi bekerja sebagaimana mestinya; masuk dengan akun pemiliknya |
 | "Gagal memuat data" berulang | Firestore belum dibuat, atau masih mode Datastore | Firestore Database > Create database > **Native** |
