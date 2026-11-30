@@ -43,6 +43,7 @@ perubahan benar-benar tersimpan di server, bukan hanya di layar.
 | 7 | Status bukan Menunggu tidak bisa diubah | Ubah `status` sebuah dokumen menjadi `Diproses` lewat Console, lalu buka menu ⋮ di aplikasi | Status `Diproses` | Menu **Ubah** dan **Hapus** nonaktif, disertai keterangan bahwa laporan sedang ditangani | |
 | 8 | Perubahan tampil tanpa refresh | Buka aplikasi di dua jendela Chrome dengan akun yang sama, tambah laporan di jendela pertama | — | Jendela kedua ikut menampilkan laporan baru tanpa F5 (bukti `snapshots()`, materi Minggu 10) | |
 | 9 | Isolasi antar pengguna | Masuk sebagai akun kedua, buka Beranda | — | Hanya laporan milik akun kedua yang tampil, meskipun koleksi `laporan` berisi dokumen kedua akun | Sesuai. Akun prabowo melihat 0 laporan; setelah masuk kembali ke akun pertama, 2 laporan miliknya tampil lagi tanpa perubahan |
+| 10 | Data bertahan setelah refresh | Tekan F5 pada halaman Beranda dan Laporan Saya | — | Sapaan, daftar laporan, dan statusnya tetap tampil setelah halaman dimuat ulang | Sesuai. Setelah F5, kedua laporan tetap tampil lengkap dengan status Menunggu dan tanggalnya |
 
 ## Aturan keamanan
 
