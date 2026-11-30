@@ -23,35 +23,50 @@ class KeadaanKosong extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(jarakSedang),
+        padding: const EdgeInsets.all(jarakBesar),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Container(
-              width: 64,
-              height: 64,
+              width: 76,
+              height: 76,
               decoration: BoxDecoration(
-                color: maroon.withValues(alpha: 0.08),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    maroon.withValues(alpha: 0.12),
+                    maroon.withValues(alpha: 0.04),
+                  ],
+                ),
                 shape: BoxShape.circle,
+                border: Border.all(color: maroon.withValues(alpha: 0.12)),
               ),
-              child: Icon(ikon, size: 30, color: maroon),
+              child: Icon(ikon, size: 32, color: maroon),
             ),
             const SizedBox(height: jarakSedang),
             Text(
               pesan,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
                 color: teksUtama,
               ),
             ),
             if (petunjuk != null) ...<Widget>[
               const SizedBox(height: jarakKecil),
-              Text(
-                petunjuk!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: teksSekunder),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 340),
+                child: Text(
+                  petunjuk!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.6,
+                    color: teksSekunder,
+                  ),
+                ),
               ),
             ],
           ],

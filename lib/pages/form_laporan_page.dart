@@ -231,7 +231,6 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
         const SnackBar(
           content: Text('Periksa kembali kolom yang ditandai merah.'),
           backgroundColor: warnaGalat,
-          behavior: SnackBarBehavior.floating,
         ),
       );
       return;
@@ -283,7 +282,6 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                 : 'Laporan untuk $lokasi berhasil dikirim.',
           ),
           backgroundColor: warnaBerhasil,
-          behavior: SnackBarBehavior.floating,
         ),
       );
       navigator.pop(true);
@@ -293,7 +291,6 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
         SnackBar(
           content: Text(pesanDariGalat(e)),
           backgroundColor: warnaGalat,
-          behavior: SnackBarBehavior.floating,
         ),
       );
     } finally {
@@ -308,24 +305,33 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_modeUbah ? 'Ubah Laporan' : 'Form Laporan'),
+        // Jarak judul hanya dikurangi bila tombol kembali benar-benar ada.
+        // Halaman ini juga dipakai sebagai rute pertama pada mode pratinjau,
+        // dan saat itu tidak ada tombol kembali.
+        titleSpacing: tepiJudul(
+          context,
+          760,
+          adaTombolKembali: ModalRoute.of(context)?.canPop ?? false,
+        ),
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: const BoxConstraints(maxWidth: 760),
           child: Form(
             key: _formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
               children: <Widget>[
                 Text(
                   _modeUbah
                       ? 'Perbaiki data laporan'
                       : 'Isi data kerusakan fasilitas',
                   style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
                     color: teksUtama,
+                    letterSpacing: -0.3,
                   ),
                 ),
                 const SizedBox(height: jarakKecil),
@@ -337,134 +343,118 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
                           'akan berstatus Menunggu sampai ditangani tim Sarpras.',
                   style: const TextStyle(
                     fontSize: 13,
-                    height: 1.5,
+                    height: 1.6,
                     color: teksSekunder,
                   ),
                 ),
-                const SizedBox(height: jarakBesar),
-                _bangunPilihanRuang(),
-                const SizedBox(height: 18),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Kategori kerusakan *',
-                  ),
-                  hint: const Text('Pilih kategori'),
-                  initialValue: _kategori,
-                  items: <DropdownMenuItem<String>>[
-                    for (final String kategori in daftarKategori)
-                      DropdownMenuItem<String>(
-                        value: kategori,
-                        child: Text(kategori),
+                const SizedBox(height: 20),
+                _Bagian(
+                  judul: 'Lokasi & kategori',
+                  ikon: Icons.place_outlined,
+                  anak: <Widget>[
+                    _bangunPilihanRuang(),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Kategori kerusakan *',
+                        prefixIcon: Icon(Icons.category_outlined, size: 20),
                       ),
-                  ],
-                  onChanged: (String? nilai) {
-                    setState(() => _kategori = nilai);
-                  },
-                  validator: _validasiKategori,
-                ),
-                const SizedBox(height: 18),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Tingkat urgensi *',
-                  ),
-                  hint: const Text('Pilih tingkat urgensi'),
-                  initialValue: _urgensi,
-                  items: <DropdownMenuItem<String>>[
-                    for (final String urgensi in daftarUrgensi)
-                      DropdownMenuItem<String>(
-                        value: urgensi,
-                        child: Text(urgensi),
-                      ),
-                  ],
-                  onChanged: (String? nilai) {
-                    setState(() => _urgensi = nilai);
-                  },
-                  validator: _validasiUrgensi,
-                ),
-                const SizedBox(height: 18),
-                TextFormField(
-                  controller: _tanggalController,
-                  readOnly: true,
-                  onTap: _pilihTanggal,
-                  decoration: const InputDecoration(
-                    labelText: 'Tanggal kejadian *',
-                    hintText: 'Pilih tanggal',
-                    suffixIcon: Icon(Icons.event_outlined),
-                  ),
-                  validator: _validasiTanggal,
-                ),
-                const SizedBox(height: 18),
-                TextFormField(
-                  controller: _jumlahController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
-                  decoration: const InputDecoration(
-                    labelText: 'Jumlah unit rusak *',
-                    hintText: 'Contoh: 2',
-                    helperText: 'Angka 1 sampai 50',
-                  ),
-                  validator: _validasiJumlah,
-                ),
-                const SizedBox(height: 18),
-                TextFormField(
-                  controller: _deskripsiController,
-                  maxLines: 4,
-                  maxLength: 200,
-                  decoration: const InputDecoration(
-                    labelText: 'Deskripsi kerusakan *',
-                    hintText: 'Jelaskan kondisi kerusakan secara singkat',
-                    alignLabelWithHint: true,
-                  ),
-                  validator: _validasiDeskripsi,
-                ),
-                const SizedBox(height: jarakKecil),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton.icon(
-                    onPressed: _sedangSimpan ? null : _kirim,
-                    icon: _sedangSimpan
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Icon(
-                            _modeUbah
-                                ? Icons.save_outlined
-                                : Icons.send_outlined,
+                      hint: const Text('Pilih kategori'),
+                      initialValue: _kategori,
+                      items: <DropdownMenuItem<String>>[
+                        for (final String kategori in daftarKategori)
+                          DropdownMenuItem<String>(
+                            value: kategori,
+                            child: Text(kategori),
                           ),
-                    label: Text(
-                      _modeUbah ? 'Simpan Perubahan' : 'Kirim Laporan',
+                      ],
+                      onChanged: (String? nilai) {
+                        setState(() => _kategori = nilai);
+                      },
+                      validator: _validasiKategori,
                     ),
-                  ),
-                ),
-                const SizedBox(height: jarakKecil),
-                SizedBox(
-                  height: 48,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: maroon,
-                      side: const BorderSide(color: maroon),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Tingkat urgensi *',
+                        prefixIcon: Icon(Icons.bolt_outlined, size: 20),
                       ),
+                      hint: const Text('Pilih tingkat urgensi'),
+                      initialValue: _urgensi,
+                      items: <DropdownMenuItem<String>>[
+                        for (final String urgensi in daftarUrgensi)
+                          DropdownMenuItem<String>(
+                            value: urgensi,
+                            child: Text(urgensi),
+                          ),
+                      ],
+                      onChanged: (String? nilai) {
+                        setState(() => _urgensi = nilai);
+                      },
+                      validator: _validasiUrgensi,
                     ),
-                    child: const Text('Batal'),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: jarakBesar),
+                const SizedBox(height: 16),
+                _Bagian(
+                  judul: 'Rincian kerusakan',
+                  ikon: Icons.description_outlined,
+                  anak: <Widget>[
+                    TextFormField(
+                      controller: _tanggalController,
+                      readOnly: true,
+                      onTap: _pilihTanggal,
+                      decoration: const InputDecoration(
+                        labelText: 'Tanggal kejadian *',
+                        hintText: 'Pilih tanggal',
+                        prefixIcon: Icon(Icons.event_outlined, size: 20),
+                        suffixIcon: Icon(Icons.expand_more, size: 20),
+                      ),
+                      validator: _validasiTanggal,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _jumlahController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: <TextInputFormatter>[
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Jumlah unit rusak *',
+                        hintText: 'Contoh: 2',
+                        helperText: 'Angka 1 sampai 50',
+                        prefixIcon: Icon(Icons.numbers_outlined, size: 20),
+                      ),
+                      validator: _validasiJumlah,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _deskripsiController,
+                      maxLines: 4,
+                      maxLength: 200,
+                      decoration: const InputDecoration(
+                        labelText: 'Deskripsi kerusakan *',
+                        hintText: 'Jelaskan kondisi kerusakan secara singkat',
+                        alignLabelWithHint: true,
+                      ),
+                      validator: _validasiDeskripsi,
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
         ),
+      ),
+      // Tombol aksi dipisah dari daftar gulir supaya tetap terjangkau
+      // walau form sudah panjang karena kolom lokasi manual terbuka.
+      bottomNavigationBar: _BarAksi(
+        modeUbah: _modeUbah,
+        sedangSimpan: _sedangSimpan,
+        onBatal: () => Navigator.pop(context),
+        onKirim: _kirim,
       ),
     );
   }
@@ -472,9 +462,14 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
   /// Dropdown ruang, atau keterangan bila daftar ruang belum siap.
   Widget _bangunPilihanRuang() {
     if (_memuatRuang) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: jarakSedang),
-        child: Row(
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isianLatar,
+          borderRadius: BorderRadius.circular(radiusIsian),
+          border: Border.all(color: garisNetral),
+        ),
+        child: const Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             SizedBox(
@@ -482,14 +477,18 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
               height: 16,
               child: CircularProgressIndicator(strokeWidth: 2, color: maroon),
             ),
-            SizedBox(width: jarakKecil),
+            SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
                     'Memuat daftar ruang...',
-                    style: TextStyle(fontSize: 13, color: teksSekunder),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: teksUtama,
+                    ),
                   ),
                   SizedBox(height: 2),
                   Text(
@@ -505,40 +504,54 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
     }
 
     if (_galatRuang != null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(jarakSedang),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                'Daftar ruang gagal dimuat',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: teksUtama,
+      return Container(
+        padding: const EdgeInsets.all(jarakSedang),
+        decoration: BoxDecoration(
+          color: warnaGalat.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(radiusIsian),
+          border: Border.all(color: warnaGalat.withValues(alpha: 0.22)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Row(
+              children: <Widget>[
+                Icon(Icons.cloud_off_outlined, size: 18, color: warnaGalat),
+                SizedBox(width: jarakKecil),
+                Expanded(
+                  child: Text(
+                    'Daftar ruang gagal dimuat',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: teksUtama,
+                    ),
+                  ),
                 ),
+              ],
+            ),
+            const SizedBox(height: jarakKecil),
+            Text(
+              _galatRuang!,
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.5,
+                color: teksSekunder,
               ),
-              const SizedBox(height: jarakKecil),
-              Text(
-                _galatRuang!,
-                style: const TextStyle(fontSize: 13, color: teksSekunder),
-              ),
-              const SizedBox(height: jarakKecil),
-              OutlinedButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _galatRuang = null;
-                    _memuatRuang = true;
-                  });
-                  _muatRuang();
-                },
-                icon: const Icon(Icons.refresh),
-                label: const Text('Coba lagi'),
-                style: OutlinedButton.styleFrom(foregroundColor: maroon),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () {
+                setState(() {
+                  _galatRuang = null;
+                  _memuatRuang = true;
+                });
+                _muatRuang();
+              },
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Coba lagi'),
+            ),
+          ],
         ),
       );
     }
@@ -554,6 +567,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
           isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Ruang / lokasi fasilitas *',
+            prefixIcon: Icon(Icons.apartment_outlined, size: 20),
           ),
           hint: const Text('Pilih ruang'),
           initialValue: _ruangId,
@@ -577,7 +591,7 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
           validator: _validasiRuang,
         ),
         if (_lokasiManual) ...<Widget>[
-          const SizedBox(height: jarakKecil),
+          const SizedBox(height: 12),
           TextFormField(
             controller: _lokasiController,
             textCapitalization: TextCapitalization.words,
@@ -585,11 +599,147 @@ class _FormLaporanPageState extends State<FormLaporanPage> {
               labelText: 'Nama lokasi *',
               hintText: 'Contoh: Gedung D - Ruang D303',
               helperText: 'Tulis nama gedung dan ruangnya, minimal 5 karakter',
+              prefixIcon: Icon(Icons.edit_location_alt_outlined, size: 20),
             ),
             validator: _validasiLokasiManual,
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Satu kelompok kolom isian dengan judul kecil di atasnya.
+class _Bagian extends StatelessWidget {
+  const _Bagian({
+    required this.judul,
+    required this.ikon,
+    required this.anak,
+  });
+
+  final String judul;
+  final IconData ikon;
+  final List<Widget> anak;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radiusKartu),
+        border: Border.all(color: garisNetral),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(ikon, size: 16, color: maroon),
+              const SizedBox(width: 6),
+              Text(
+                judul,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: maroon,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...anak,
+        ],
+      ),
+    );
+  }
+}
+
+/// Bilah tombol tetap di bagian bawah halaman.
+class _BarAksi extends StatelessWidget {
+  const _BarAksi({
+    required this.modeUbah,
+    required this.sedangSimpan,
+    required this.onBatal,
+    required this.onKirim,
+  });
+
+  final bool modeUbah;
+  final bool sedangSimpan;
+  final VoidCallback onBatal;
+  final VoidCallback onKirim;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: garisNetral)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: sedangSimpan ? null : onBatal,
+                      child: const Text('Batal'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: sedangSimpan ? null : onKirim,
+                        child: sedangSimpan
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: <Widget>[
+                                  Flexible(
+                                    child: Text(
+                                      modeUbah
+                                          ? 'Simpan Perubahan'
+                                          : 'Kirim Laporan',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Icon(
+                                    modeUbah
+                                        ? Icons.check_rounded
+                                        : Icons.send_rounded,
+                                    size: 17,
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

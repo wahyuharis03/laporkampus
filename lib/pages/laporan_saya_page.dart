@@ -100,7 +100,6 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
         SnackBar(
           content: Text('Laporan ${laporan.lokasi} dihapus.'),
           backgroundColor: warnaBerhasil,
-          behavior: SnackBarBehavior.floating,
         ),
       );
     } catch (e) {
@@ -108,7 +107,6 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
         SnackBar(
           content: Text(pesanDariGalat(e)),
           backgroundColor: warnaGalat,
-          behavior: SnackBarBehavior.floating,
         ),
       );
     }
@@ -117,33 +115,48 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Laporan Saya')),
+      appBar: AppBar(
+        title: const Text('Laporan Saya'),
+        titleSpacing: tepiJudul(context, 760),
+      ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: const BoxConstraints(maxWidth: 760),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              SizedBox(
-                height: 56,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: jarakKecil,
-                  ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    _ChipFilter(
-                      label: 'Semua',
-                      aktif: _filter == null,
-                      onTap: () => setState(() => _filter = null),
-                    ),
-                    for (final String status in daftarStatus)
-                      _ChipFilter(
-                        label: status,
-                        aktif: _filter == status,
-                        onTap: () => setState(() => _filter = status),
+                    const Text(
+                      'Kelola semua laporan yang pernah Anda buat.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: teksSekunder,
                       ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 38,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: <Widget>[
+                          _ChipFilter(
+                            label: 'Semua',
+                            aktif: _filter == null,
+                            onTap: () => setState(() => _filter = null),
+                          ),
+                          for (final String status in daftarStatus)
+                            _ChipFilter(
+                              label: status,
+                              aktif: _filter == status,
+                              onTap: () => setState(() => _filter = status),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -189,10 +202,9 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
                     }
 
                     return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                       itemCount: data.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: jarakKecil),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (BuildContext context, int index) {
                         final Laporan laporan = data[index];
                         return _KartuLaporanSaya(
@@ -236,36 +248,68 @@ class _KartuLaporanSaya extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(jarakSedang),
+          padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      laporan.lokasi,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: teksUtama,
-                      ),
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: maroon.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.report_outlined,
+                      color: maroon,
+                      size: 21,
                     ),
                   ),
-                  const SizedBox(width: jarakKecil),
-                  LabelStatus(status: laporan.status),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const SizedBox(height: 1),
+                        Text(
+                          laporan.lokasi,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: teksUtama,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          '${laporan.kategori} • '
+                          '${formatTanggal(laporan.tanggal)} • '
+                          '${laporan.jumlahUnit} unit',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: teksSekunder,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   PopupMenuButton<String>(
                     tooltip: laporan.bisaDiubah
                         ? 'Ubah atau hapus'
                         : 'Hanya laporan berstatus Menunggu yang dapat diubah',
                     enabled: laporan.bisaDiubah,
+                    padding: EdgeInsets.zero,
+                    iconSize: 20,
                     icon: Icon(
                       Icons.more_vert,
                       color: laporan.bisaDiubah ? teksSekunder : garisNetral,
@@ -289,25 +333,42 @@ class _KartuLaporanSaya extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: jarakKecil),
-              Text(
-                '${laporan.kategori} • '
-                '${formatTanggal(laporan.tanggal)} • '
-                '${laporan.jumlahUnit} unit',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: teksSekunder,
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Text(
+                  laporan.deskripsi,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: teksSekunder,
+                  ),
                 ),
               ),
-              const SizedBox(height: jarakKecil),
-              Text(
-                laporan.deskripsi,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  height: 1.4,
-                  color: teksSekunder,
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Row(
+                  children: <Widget>[
+                    LabelStatus(status: laporan.status),
+                    const Spacer(),
+                    const Text(
+                      'Lihat detail',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: maroon,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: maroon,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -338,14 +399,18 @@ class _ChipFilter extends StatelessWidget {
         selected: aktif,
         onSelected: (_) => onTap(),
         showCheckmark: false,
+        visualDensity: VisualDensity.compact,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 6),
         labelStyle: TextStyle(
-          fontSize: 13,
-          fontWeight: aktif ? FontWeight.bold : FontWeight.normal,
+          fontSize: 12.5,
+          fontWeight: aktif ? FontWeight.w700 : FontWeight.w500,
           color: aktif ? Colors.white : teksSekunder,
         ),
         selectedColor: maroon,
         backgroundColor: Colors.white,
-        side: BorderSide(color: aktif ? maroon : garisNetral),
+        side: BorderSide(
+          color: aktif ? maroon : garisNetral,
+        ),
       ),
     );
   }

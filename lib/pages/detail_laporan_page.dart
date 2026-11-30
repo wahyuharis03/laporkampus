@@ -90,7 +90,6 @@ class _DetailLaporanPageState extends State<DetailLaporanPage> {
         SnackBar(
           content: Text('Laporan ${laporan.lokasi} dihapus.'),
           backgroundColor: warnaBerhasil,
-          behavior: SnackBarBehavior.floating,
         ),
       );
     } catch (e) {
@@ -98,7 +97,6 @@ class _DetailLaporanPageState extends State<DetailLaporanPage> {
         SnackBar(
           content: Text(pesanDariGalat(e)),
           backgroundColor: warnaGalat,
-          behavior: SnackBarBehavior.floating,
         ),
       );
     }
@@ -125,12 +123,18 @@ class _DetailLaporanPageState extends State<DetailLaporanPage> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Detail Laporan'),
+            titleSpacing: tepiJudul(
+              context,
+              760,
+              adaTombolKembali: ModalRoute.of(context)?.canPop ?? false,
+            ),
             actions: <Widget>[
               PopupMenuButton<String>(
                 tooltip: tampil.bisaDiubah
                     ? 'Ubah atau hapus'
                     : 'Hanya laporan berstatus Menunggu yang dapat diubah',
                 enabled: tampil.bisaDiubah && !sudahHilang,
+                iconSize: 20,
                 icon: Icon(
                   Icons.more_vert,
                   color: tampil.bisaDiubah ? teksSekunder : garisNetral,
@@ -150,7 +154,7 @@ class _DetailLaporanPageState extends State<DetailLaporanPage> {
           ),
           body: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
+              constraints: const BoxConstraints(maxWidth: 760),
               child: sudahHilang
                   ? _PesanSudahHilang(
                       onKembali: () => Navigator.pop(context),
@@ -172,17 +176,29 @@ class _PesanSudahHilang extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(jarakBesar),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          const Icon(Icons.delete_outline, size: 48, color: teksSekunder),
+          Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              color: teksSekunder.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.delete_outline,
+              size: 32,
+              color: teksSekunder,
+            ),
+          ),
           const SizedBox(height: jarakSedang),
           const Text(
             'Laporan ini sudah dihapus',
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
               color: teksUtama,
             ),
           ),
@@ -211,102 +227,168 @@ class _IsiDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                laporan.lokasi,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: teksUtama,
+        // Kepala: identitas laporan. Kartu putih dengan garis aksen maroon
+        // di tepi atas, bukan blok maroon penuh, supaya chip status tetap
+        // terbaca dengan warnanya sendiri.
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: garisNetral),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Container(height: 4, decoration: const BoxDecoration(
+                gradient: gradienMaroon,
+              )),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            gradient: gradienMaroon,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.report_outlined,
+                            color: Colors.white,
+                            size: 23,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              const SizedBox(height: 1),
+                              Text(
+                                laporan.lokasi,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w800,
+                                  color: teksUtama,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '${laporan.kategori} • '
+                                '${formatTanggal(laporan.tanggal)}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: teksSekunder,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    LabelStatus(status: laporan.status),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(width: jarakKecil),
-            LabelStatus(status: laporan.status),
-          ],
-        ),
-        const SizedBox(height: jarakBesar),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(jarakSedang),
-            child: Column(
-              children: <Widget>[
-                _BarisDetail(
-                  label: 'Kategori',
-                  nilai: laporan.kategori,
-                  ikon: Icons.category_outlined,
-                ),
-                const Divider(height: jarakBesar, color: garisNetral),
-                _BarisDetail(
-                  label: 'Tingkat urgensi',
-                  nilai: laporan.urgensi,
-                  ikon: Icons.priority_high_outlined,
-                ),
-                const Divider(height: jarakBesar, color: garisNetral),
-                _BarisDetail(
-                  label: 'Tanggal kejadian',
-                  nilai: formatTanggal(laporan.tanggal),
-                  ikon: Icons.event_outlined,
-                ),
-                const Divider(height: jarakBesar, color: garisNetral),
-                _BarisDetail(
-                  label: 'Jumlah unit rusak',
-                  nilai: '${laporan.jumlahUnit} unit',
-                  ikon: Icons.numbers_outlined,
-                ),
-                if (laporan.dibuatPada != null) ...<Widget>[
-                  const Divider(height: jarakBesar, color: garisNetral),
-                  _BarisDetail(
-                    label: 'Dibuat pada',
-                    nilai: formatTanggal(laporan.dibuatPada!),
-                    ikon: Icons.history_outlined,
-                  ),
-                ],
-                if (laporan.diubahPada != null) ...<Widget>[
-                  const Divider(height: jarakBesar, color: garisNetral),
-                  _BarisDetail(
-                    label: 'Terakhir diubah',
-                    nilai: formatTanggal(laporan.diubahPada!),
-                    ikon: Icons.edit_outlined,
-                  ),
-                ],
-              ],
-            ),
+            ],
           ),
         ),
-        const SizedBox(height: jarakSedang),
+        const SizedBox(height: 16),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(radiusKartu),
+            border: Border.all(color: garisNetral),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Column(
+            children: <Widget>[
+              _BarisDetail(
+                label: 'Kategori',
+                nilai: laporan.kategori,
+                ikon: Icons.category_outlined,
+              ),
+              const Divider(height: 1, color: garisNetral),
+              _BarisDetail(
+                label: 'Tingkat urgensi',
+                nilai: laporan.urgensi,
+                ikon: Icons.bolt_outlined,
+              ),
+              const Divider(height: 1, color: garisNetral),
+              _BarisDetail(
+                label: 'Tanggal kejadian',
+                nilai: formatTanggal(laporan.tanggal),
+                ikon: Icons.event_outlined,
+              ),
+              const Divider(height: 1, color: garisNetral),
+              _BarisDetail(
+                label: 'Jumlah unit rusak',
+                nilai: '${laporan.jumlahUnit} unit',
+                ikon: Icons.numbers_outlined,
+              ),
+              if (laporan.dibuatPada != null) ...<Widget>[
+                const Divider(height: 1, color: garisNetral),
+                _BarisDetail(
+                  label: 'Dibuat pada',
+                  nilai: formatTanggal(laporan.dibuatPada!),
+                  ikon: Icons.history_outlined,
+                ),
+              ],
+              if (laporan.diubahPada != null) ...<Widget>[
+                const Divider(height: 1, color: garisNetral),
+                _BarisDetail(
+                  label: 'Terakhir diubah',
+                  nilai: formatTanggal(laporan.diubahPada!),
+                  ikon: Icons.edit_outlined,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: jarakBesar),
         const Text(
           'Deskripsi',
           style: TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
             color: teksUtama,
           ),
         ),
         const SizedBox(height: jarakKecil),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(jarakSedang),
-            child: Text(
-              laporan.deskripsi,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.5,
-                color: teksUtama,
-              ),
+        Container(
+          padding: const EdgeInsets.all(jarakSedang),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(radiusKartu),
+            border: Border.all(color: garisNetral),
+          ),
+          child: Text(
+            laporan.deskripsi,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.6,
+              color: teksUtama,
             ),
           ),
         ),
         const SizedBox(height: jarakBesar),
         Container(
-          padding: const EdgeInsets.all(jarakSedang),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: maroon.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(10),
+            color: maroon.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(radiusIsian),
+            border: Border.all(color: maroon.withValues(alpha: 0.12)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,7 +405,7 @@ class _IsiDetail extends StatelessWidget {
                           'tidak dapat diubah atau dihapus lagi.',
                   style: const TextStyle(
                     fontSize: 12,
-                    height: 1.5,
+                    height: 1.6,
                     color: teksSekunder,
                   ),
                 ),
@@ -334,16 +416,8 @@ class _IsiDetail extends StatelessWidget {
         const SizedBox(height: jarakBesar),
         OutlinedButton.icon(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, size: 18),
           label: const Text('Kembali'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: maroon,
-            minimumSize: const Size.fromHeight(48),
-            side: const BorderSide(color: maroon),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
         ),
       ],
     );
@@ -363,25 +437,37 @@ class _BarisDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Icon(ikon, size: 20, color: maroon),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: teksSekunder),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: maroon.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(ikon, size: 17, color: maroon),
           ),
-        ),
-        Text(
-          nilai,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: teksUtama,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 13, color: teksSekunder),
+            ),
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Text(
+            nilai,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: teksUtama,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

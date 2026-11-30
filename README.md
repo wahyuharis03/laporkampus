@@ -56,23 +56,18 @@ rancangan collection Firestore. Sumbernya ada di
 | ------------- | --------------- |
 | ![Halaman login](docs/screenshot-login.png) | ![Halaman beranda](docs/screenshot-beranda.png) |
 
-| Form Laporan | Form Laporan — validasi |
-| ------------ | ----------------------- |
-| ![Form laporan](docs/screenshot-form-laporan.png) | ![Validasi form](docs/screenshot-form-validasi.png) |
+| Form Laporan | Laporan Saya |
+| ------------ | ------------ |
+| ![Form laporan](docs/screenshot-form-laporan.png) | ![Laporan saya](docs/screenshot-laporan-saya.png) |
 
-| Laporan Saya | Keadaan kosong |
-| ------------ | -------------- |
-| ![Laporan saya](docs/screenshot-laporan-saya.png) | ![Keadaan kosong](docs/screenshot-keadaan-kosong.png) |
+| Detail Laporan | Keadaan kosong |
+| -------------- | -------------- |
+| ![Detail laporan](docs/screenshot-detail-laporan.png) | ![Keadaan kosong](docs/screenshot-keadaan-kosong.png) |
 
-| Detail Laporan |
-| -------------- |
-| ![Detail laporan](docs/screenshot-detail-laporan.png) |
-
-Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome. Enam di
-antaranya diambil pada 30 Oktober 2026, sebelum Firestore dipakai: isinya masih
-data simulasi, dan kolom lokasi pada Form Laporan masih berupa teks bebas,
-bukan dropdown. Aplikasi yang berjalan sekarang memakai data sungguhan dari
-koleksi `laporan`. Tidak ada data pribadi di dalamnya.
+Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome pada
+1 Desember 2026, memakai data contoh. Tidak ada data pribadi di dalamnya.
+Tampilan ponsel memakai `NavigationBar` di bawah; pada lebar 600 px ke atas
+menu berpindah menjadi sidebar maroon di kiri.
 
 ## Halaman dan navigasi
 
@@ -308,12 +303,21 @@ kosong tanpa penjelasan.
 
 ## Gaya visual
 
-Mengikuti style guide mini Minggu 4. Palet sengaja dibatasi lima warna:
+Mengikuti style guide mini Minggu 4, lalu dirapikan pada Desember 2026 tanpa
+mengubah warna primer. Palet tetap dibatasi:
 
-- Primer maroon `#800020`
-- Latar `#F5F6F8`, teks utama `#25283A`, teks sekunder `#6B7280`, garis `#D9DEE7`
+- Primer maroon `#800020`, dengan dua turunannya `#A8143F` dan `#530016` untuk
+  gradien kepala halaman dan sidebar
+- Latar `#F6F7F9`, teks utama `#1F2233`, teks sekunder `#6B7280`, garis
+  `#E3E7EE`, latar isian `#F8F9FC`
 - Status: menunggu `#D97706`, selesai `#15803D`, galat `#DC2626`
-- Jarak kelipatan 8 (8 / 16 / 24), radius 10–12, tombol utama tinggi 52
+- Jarak kelipatan 8 (8 / 16 / 24), radius 12 (isian) dan 16 (kartu), tombol
+  utama tinggi 52
+
+Ciri tampilan yang dipakai konsisten: kepala halaman bergradien maroon dengan
+pola lingkaran tipis, kartu putih bergaris halus tanpa bayangan tebal, chip
+status berbentuk pil dengan titik warna, dan sidebar maroon berisi merek di
+atas serta tombol Keluar di dasar.
 
 ## Batasan project
 

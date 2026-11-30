@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../layanan/auth_layanan.dart';
 import '../theme/app_theme.dart';
 import 'beranda_page.dart';
 import 'laporan_saya_page.dart';
@@ -9,6 +10,11 @@ import 'laporan_saya_page.dart';
 /// Mobile: NavigationBar di bawah. Lebar >= 600 px: NavigationRail di kiri,
 /// mengikuti rancangan navigasi Minggu 3 yang menetapkan menu yang sama
 /// untuk ponsel dan web.
+///
+/// Sejak halaman ini didesain ulang, rail memakai latar maroon dan tampil
+/// dalam bentuk extended (ikon + label sejajar). Yang berubah hanya
+/// tampilannya: jenis widgetnya tetap NavigationRail, sehingga aturan
+/// navigasi dan widget test lama tetap berlaku.
 ///
 /// UID diterima lewat konstruktor, bukan dibaca dari InheritedWidget.
 /// Alasannya: halaman hasil Navigator.push (Form dan Detail) berada di rute
@@ -30,12 +36,12 @@ class _HalamanUtamaState extends State<HalamanUtama> {
   static const List<NavigationDestination> _tujuan = <NavigationDestination>[
     NavigationDestination(
       icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home),
+      selectedIcon: Icon(Icons.home_rounded),
       label: 'Beranda',
     ),
     NavigationDestination(
       icon: Icon(Icons.assignment_outlined),
-      selectedIcon: Icon(Icons.assignment),
+      selectedIcon: Icon(Icons.assignment_rounded),
       label: 'Laporan Saya',
     ),
   ];
@@ -55,40 +61,53 @@ class _HalamanUtamaState extends State<HalamanUtama> {
     if (layarLebar) {
       return Scaffold(
         body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            NavigationRail(
-              backgroundColor: Colors.white,
-              selectedIndex: _indeks,
-              onDestinationSelected: (int indeks) {
-                setState(() => _indeks = indeks);
-              },
-              labelType: NavigationRailLabelType.all,
-              leading: const Padding(
-                padding: EdgeInsets.symmetric(vertical: jarakSedang),
-                child: CircleAvatar(
-                  radius: 20,
-                  backgroundColor: maroon,
-                  child: Icon(
-                    Icons.account_balance_outlined,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+            Container(
+              width: lebarRail,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[maroon, maroonGelap],
                 ),
               ),
-              destinations: const <NavigationRailDestination>[
-                NavigationRailDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: Text('Beranda'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.assignment_outlined),
-                  selectedIcon: Icon(Icons.assignment),
-                  label: Text('Laporan Saya'),
-                ),
-              ],
+              // Tombol Keluar ditempatkan lewat Stack, bukan lewat parameter
+              // trailing NavigationRail. Pada versi Flutter ini trailing
+              // menempel langsung di bawah daftar menu, bukan di dasar rail.
+              child: Stack(
+                children: <Widget>[
+                  NavigationRail(
+                    backgroundColor: Colors.transparent,
+                    extended: true,
+                    minExtendedWidth: lebarRail,
+                    selectedIndex: _indeks,
+                    onDestinationSelected: (int indeks) {
+                      setState(() => _indeks = indeks);
+                    },
+                    leading: const _MerekRail(),
+                    destinations: const <NavigationRailDestination>[
+                      NavigationRailDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home_rounded),
+                        label: Text('Beranda'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.assignment_outlined),
+                        selectedIcon: Icon(Icons.assignment_rounded),
+                        label: Text('Laporan Saya'),
+                      ),
+                    ],
+                  ),
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 18,
+                    child: _KeluarRail(),
+                  ),
+                ],
+              ),
             ),
-            const VerticalDivider(width: 1, color: garisNetral),
             Expanded(child: halaman[_indeks]),
           ],
         ),
@@ -103,6 +122,114 @@ class _HalamanUtamaState extends State<HalamanUtama> {
           setState(() => _indeks = indeks);
         },
         destinations: _tujuan,
+      ),
+    );
+  }
+}
+
+/// Tombol keluar di dasar rail.
+///
+/// Di layar lebar tombol ini menggantikan ikon keluar pada AppBar Beranda,
+/// supaya tidak ada dua tombol dengan fungsi sama di satu layar.
+class _KeluarRail extends StatelessWidget {
+  const _KeluarRail();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TextButton.icon(
+          onPressed: () => AuthLayanan.keluar(),
+          icon: Icon(
+            Icons.logout,
+            size: 18,
+            color: Colors.white.withValues(alpha: 0.75),
+          ),
+          label: Text(
+            'Keluar',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.82),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Identitas aplikasi di puncak rail.
+///
+/// Lebarnya dibatasi 190 px supaya tidak melewati lebar rail (248 px) dan
+/// tidak memicu luapan tata letak.
+class _MerekRail extends StatelessWidget {
+  const _MerekRail();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 26, 20, 30),
+      child: SizedBox(
+        width: 190,
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.22),
+                ),
+              ),
+              child: const Icon(
+                Icons.account_balance_outlined,
+                color: Colors.white,
+                size: 21,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const Text(
+                    'LaporKampus',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Sarpras Kampus',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.62),
+                      fontSize: 11,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

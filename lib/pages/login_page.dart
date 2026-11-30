@@ -15,6 +15,11 @@ import '../theme/app_theme.dart';
 ///
 /// Penting: halaman ini TIDAK memanggil Navigator setelah berhasil masuk.
 /// Perpindahan halaman diurus CekStatusLogin lewat authStateChanges().
+///
+/// Tampilan: pada layar lebar halaman dibagi dua — panel maroon berisi
+/// kalimat pengantar, dan kartu formulir di sisi kanan. Pada layar sempit
+/// panel itu disembunyikan dan hanya kartu yang tampil, karena kolom isian
+/// lebih penting daripada hiasan.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -149,7 +154,6 @@ class _LoginPageState extends State<LoginPage> {
                   '${pesanDariGalat(e)}',
                 ),
                 backgroundColor: warnaGalat,
-                behavior: SnackBarBehavior.floating,
               ),
             );
           }
@@ -213,7 +217,6 @@ class _LoginPageState extends State<LoginPage> {
             '${pesanDariGalat(e)}',
           ),
           backgroundColor: warnaGalat,
-          behavior: SnackBarBehavior.floating,
         ),
       );
     }
@@ -230,264 +233,472 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final String labelTombol = _modeDaftar ? 'Daftar' : 'Masuk';
+    final bool layarLebar = MediaQuery.sizeOf(context).width >= 900;
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(jarakBesar),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430),
-              child: Form(
-                key: _kunciForm,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: layarLebar
+          ? Row(
+              children: <Widget>[
+                const Expanded(flex: 5, child: _PanelMerek()),
+                Expanded(
+                  flex: 6,
+                  child: Container(
+                    color: latarHalaman,
+                    child: SafeArea(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: jarakBesar,
+                          ),
+                          child: _kartuForm(labelTombol),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : SizedBox.expand(
+              // Latar gradien penuh di balik kartu. Kartu putihnya sendiri
+              // yang menjadi fokus, sehingga tidak perlu pita terpisah yang
+              // justru terlihat seperti sisa warna di tepi kartu.
+              //
+              // SizedBox.expand dipakai supaya gradiennya tetap setinggi
+              // layar walau isi kartu lebih pendek.
+              child: DecoratedBox(
+                decoration: const BoxDecoration(gradient: gradienMaroon),
+                child: Stack(
+                  fit: StackFit.expand,
                   children: <Widget>[
-                    const SizedBox(height: jarakBesar),
-
-                    const Center(
-                      child: Column(
-                        children: <Widget>[
-                          CircleAvatar(
-                            radius: 34,
-                            backgroundColor: maroon,
-                            child: Icon(
-                              Icons.account_balance_outlined,
-                              color: Colors.white,
-                              size: 36,
+                    Positioned(
+                      top: -70,
+                      right: -50,
+                      child: _Lingkaran(ukuran: 220, alfa: 0.06),
+                    ),
+                    Positioned(
+                      bottom: -80,
+                      left: -60,
+                      child: _Lingkaran(ukuran: 240, alfa: 0.05),
+                    ),
+                    SafeArea(
+                      child: LayoutBuilder(
+                        builder: (
+                          BuildContext context,
+                          BoxConstraints batas,
+                        ) {
+                          // Tinggi minimum sama dengan tinggi layar supaya
+                          // kartu benar-benar di tengah, bukan menempel di
+                          // atas ketika isinya lebih pendek dari layar.
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 24,
                             ),
-                          ),
-                          SizedBox(height: 18),
-                          Text(
-                            'LaporKampus',
-                            style: TextStyle(
-                              fontSize: 27,
-                              fontWeight: FontWeight.bold,
-                              color: teksUtama,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: batas.maxHeight - 48,
+                              ),
+                              child: Center(child: _kartuForm(labelTombol)),
                             ),
-                          ),
-                          SizedBox(height: jarakKecil),
-                          Text(
-                            'Laporkan kerusakan fasilitas kampus '
-                            'dengan mudah.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: teksSekunder,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 32),
-
-                    Text(
-                      _modeDaftar ? 'Buat akun baru' : 'Masuk ke akun Anda',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: teksUtama,
-                      ),
-                    ),
-
-                    const SizedBox(height: 22),
-
-                    if (_modeDaftar) ...<Widget>[
-                      const Text(
-                        'Nama lengkap',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: teksUtama,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: _nama,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.words,
-                        validator: _validasiNama,
-                        decoration: const InputDecoration(
-                          hintText: 'Contoh: Wahyu Hari Santosa',
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                    ],
-
-                    const Text(
-                      'NIM atau email',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: teksUtama,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    TextFormField(
-                      controller: _identitas,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autocorrect: false,
-                      validator: _validasiIdentitas,
-                      decoration: const InputDecoration(
-                        hintText: 'Masukkan NIM atau email',
-                      ),
-                    ),
-
-                    const SizedBox(height: 22),
-
-                    const Text(
-                      'Password',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: teksUtama,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    TextFormField(
-                      controller: _password,
-                      obscureText: !_lihatPassword,
-                      textInputAction: _modeDaftar
-                          ? TextInputAction.next
-                          : TextInputAction.done,
-                      validator: _validasiPassword,
-                      onFieldSubmitted: (_) {
-                        if (!_modeDaftar) {
-                          _kirim();
-                        }
-                      },
-                      decoration: InputDecoration(
-                        hintText: 'Minimal 6 karakter',
-                        suffixIcon: IconButton(
-                          tooltip: _lihatPassword
-                              ? 'Sembunyikan password'
-                              : 'Tampilkan password',
-                          icon: Icon(
-                            _lihatPassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                          ),
-                          onPressed: () {
-                            setState(() => _lihatPassword = !_lihatPassword);
-                          },
-                        ),
-                      ),
-                    ),
-
-                    if (_modeDaftar) ...<Widget>[
-                      const SizedBox(height: 22),
-                      const Text(
-                        'Ulangi password',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: teksUtama,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: _ulangi,
-                        obscureText: !_lihatPassword,
-                        textInputAction: TextInputAction.done,
-                        validator: _validasiUlangi,
-                        onFieldSubmitted: (_) => _kirim(),
-                        decoration: const InputDecoration(
-                          hintText: 'Ketik ulang password',
-                        ),
-                      ),
-                    ],
-
-                    if (_pesanGalat != null) ...<Widget>[
-                      const SizedBox(height: jarakSedang),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          const Icon(
-                            Icons.error_outline,
-                            size: 18,
-                            color: warnaGalat,
-                          ),
-                          const SizedBox(width: jarakKecil),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  _pesanGalat!,
-                                  style: const TextStyle(
-                                    color: warnaGalat,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                if (kDebugMode && _kodeGalat != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 4),
-                                    child: Text(
-                                      'kode: $_kodeGalat',
-                                      style: const TextStyle(
-                                        color: teksSekunder,
-                                        fontSize: 11,
-                                        fontFamily: 'monospace',
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-
-                    const SizedBox(height: 26),
-
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton(
-                        onPressed: _sedangProses ? null : _kirim,
-                        child: _sedangProses
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.4,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : Text(labelTombol),
-                      ),
-                    ),
-
-                    const SizedBox(height: jarakKecil),
-
-                    TextButton(
-                      onPressed: _sedangProses ? null : _gantiMode,
-                      child: Text(
-                        _modeDaftar
-                            ? 'Sudah punya akun? Masuk'
-                            : 'Belum punya akun? Daftar',
-                      ),
-                    ),
-
-                    const Text(
-                      'Gunakan NIM atau email yang terdaftar.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: teksSekunder,
+                          );
+                        },
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
+    );
+  }
+
+  /// Kartu putih berisi formulir. Dipakai di kedua tata letak.
+  Widget _kartuForm(String labelTombol) {
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(maxWidth: 440),
+      padding: const EdgeInsets.fromLTRB(26, 28, 26, 26),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: garisNetral),
+        boxShadow: bayanganLembut,
+      ),
+      child: Form(
+        key: _kunciForm,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Center(
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: gradienMaroon,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: maroon.withValues(alpha: 0.28),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.account_balance_outlined,
+                  color: Colors.white,
+                  size: 28,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'LaporKampus',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.w800,
+                color: teksUtama,
+                letterSpacing: -0.5,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Laporkan kerusakan fasilitas kampus dengan mudah.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.5,
+                color: teksSekunder,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              _modeDaftar ? 'Buat akun baru' : 'Masuk ke akun Anda',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: teksUtama,
+              ),
+            ),
+            const SizedBox(height: 18),
+            if (_modeDaftar) ...<Widget>[
+              const _LabelKolom('Nama lengkap'),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _nama,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.words,
+                validator: _validasiNama,
+                decoration: const InputDecoration(
+                  hintText: 'Contoh: Wahyu Hari Santosa',
+                  prefixIcon: Icon(Icons.badge_outlined, size: 20),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            const _LabelKolom('NIM atau email'),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _identitas,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autocorrect: false,
+              validator: _validasiIdentitas,
+              decoration: const InputDecoration(
+                hintText: 'Masukkan NIM atau email',
+                prefixIcon: Icon(Icons.person_outline, size: 20),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const _LabelKolom('Password'),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _password,
+              obscureText: !_lihatPassword,
+              textInputAction:
+                  _modeDaftar ? TextInputAction.next : TextInputAction.done,
+              validator: _validasiPassword,
+              onFieldSubmitted: (_) {
+                if (!_modeDaftar) {
+                  _kirim();
+                }
+              },
+              decoration: InputDecoration(
+                hintText: 'Minimal 6 karakter',
+                prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                suffixIcon: IconButton(
+                  tooltip: _lihatPassword
+                      ? 'Sembunyikan password'
+                      : 'Tampilkan password',
+                  icon: Icon(
+                    _lihatPassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    setState(() => _lihatPassword = !_lihatPassword);
+                  },
+                ),
+              ),
+            ),
+            if (_modeDaftar) ...<Widget>[
+              const SizedBox(height: 16),
+              const _LabelKolom('Ulangi password'),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _ulangi,
+                obscureText: !_lihatPassword,
+                textInputAction: TextInputAction.done,
+                validator: _validasiUlangi,
+                onFieldSubmitted: (_) => _kirim(),
+                decoration: const InputDecoration(
+                  hintText: 'Ketik ulang password',
+                  prefixIcon: Icon(Icons.lock_reset_outlined, size: 20),
+                ),
+              ),
+            ],
+            if (_pesanGalat != null) ...<Widget>[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: warnaGalat.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(radiusIsian),
+                  border: Border.all(
+                    color: warnaGalat.withValues(alpha: 0.22),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Icon(
+                      Icons.error_outline,
+                      size: 18,
+                      color: warnaGalat,
+                    ),
+                    const SizedBox(width: jarakKecil),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            _pesanGalat!,
+                            style: const TextStyle(
+                              color: warnaGalat,
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
+                          ),
+                          if (kDebugMode && _kodeGalat != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                'kode: $_kodeGalat',
+                                style: const TextStyle(
+                                  color: teksSekunder,
+                                  fontSize: 11,
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 22),
+            SizedBox(
+              height: 52,
+              child: FilledButton(
+                onPressed: _sedangProses ? null : _kirim,
+                child: _sedangProses
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Text(labelTombol),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.arrow_forward_rounded, size: 18),
+                        ],
+                      ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: _sedangProses ? null : _gantiMode,
+              child: Text(
+                _modeDaftar
+                    ? 'Sudah punya akun? Masuk'
+                    : 'Belum punya akun? Daftar',
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Gunakan NIM atau email yang terdaftar.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11.5, color: teksSekunder),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// Label kecil di atas kolom isian. Dipisah dari `InputDecoration` supaya
+/// jarak antar kolom tetap sama di semua mode.
+class _LabelKolom extends StatelessWidget {
+  const _LabelKolom(this.teks);
+
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      teks,
+      style: const TextStyle(
+        fontWeight: FontWeight.w600,
+        fontSize: 13,
+        color: teksUtama,
+      ),
+    );
+  }
+}
+
+/// Panel maroon di sisi kiri layar lebar.
+class _PanelMerek extends StatelessWidget {
+  const _PanelMerek();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: gradienMaroon),
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: <Widget>[
+          Positioned(
+            top: -90,
+            right: -70,
+            child: _Lingkaran(ukuran: 260, alfa: 0.07),
+          ),
+          Positioned(
+            bottom: -120,
+            left: -80,
+            child: _Lingkaran(ukuran: 320, alfa: 0.05),
+          ),
+          Positioned(
+            right: -30,
+            bottom: 40,
+            child: Icon(
+              Icons.account_balance_outlined,
+              size: 260,
+              color: Colors.white.withValues(alpha: 0.045),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 52,
+              vertical: 48,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.22),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.account_balance_outlined,
+                    color: Colors.white,
+                    size: 27,
+                  ),
+                ),
+                const SizedBox(height: 34),
+                const Text(
+                  'Fasilitas Kampus\nLebih Baik,\nDimulai dari Laporanmu',
+                  style: TextStyle(
+                    fontSize: 34,
+                    height: 1.28,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: -0.8,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 380),
+                  child: Text(
+                    'Laporkan kerusakan fasilitas kampus dengan mudah, '
+                    'cepat, dan transparan.',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      height: 1.7,
+                      color: Colors.white.withValues(alpha: 0.78),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 40),
+                Container(
+                  width: 54,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'UNIVERSITAS STIKUBANK',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    letterSpacing: 1.4,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.62),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Lingkaran extends StatelessWidget {
+  const _Lingkaran({required this.ukuran, required this.alfa});
+
+  final double ukuran;
+  final double alfa;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: ukuran,
+      height: ukuran,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: alfa),
+        shape: BoxShape.circle,
       ),
     );
   }
