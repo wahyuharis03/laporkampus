@@ -30,11 +30,11 @@ perubahan benar-benar tersimpan di server, bukan hanya di layar.
 | # | Kasus uji | Langkah | Input | Hasil yang diharapkan | Hasil nyata |
 | - | --------- | ------- | ----- | --------------------- | ----------- |
 | 1 | Tambah laporan | Beranda → **Buat Laporan** → isi semua kolom → **Kirim Laporan** | Gedung G - Ruang Lab (isi manual), Jaringan & Internet, 1 unit | Kembali ke Beranda, laporan baru muncul paling atas, dan dokumennya ada di Console dengan `dibuatPada` terisi | Sesuai. Kembali ke Beranda, laporan muncul di daftar terbaru dan di Laporan Saya dengan status Menunggu dan tanggal 30 Nov 2026. Ringkasan berubah menjadi 2 total, 2 Menunggu |
-| 2 | Laporan ganda ditolak | Ulangi kasus 1 dengan ruang, kategori, dan tanggal yang sama | Sama seperti kasus 1 | Form tetap terbuka, muncul "Sudah ada laporan Listrik untuk Gedung A pada ..." | |
+| 2 | Laporan ganda ditolak | Ulangi kasus 1 dengan ruang, kategori, dan tanggal yang sama | Gedung G - Ruang Lab, Jaringan & Internet, 30 Nov 2026 | Form tetap terbuka, muncul "Sudah ada laporan Jaringan & Internet untuk Gedung G - Ruang Lab pada 30 Nov 2026 ..." | Sesuai. SnackBar merah muncul dengan kalimat lengkap beserta tanggalnya, form tetap terbuka, dan tidak ada dokumen baru di Console |
 | 3 | Ubah laporan | **Laporan Saya** → menu ⋮ → **Ubah** → ganti jumlah unit → **Simpan Perubahan** | Ganti jumlah unit pada laporan Gedung G - Ruang Lab | Angka berubah di daftar dan di halaman Detail; `status`, `pelaporUid`, dan `dibuatPada` tidak berubah di Console | Sesuai. Form terbuka dengan data lama, dan setelah disimpan muncul SnackBar hijau "Perubahan pada Gedung G - Ruang Lab disimpan." beserta daftar yang sudah memakai data baru. Pemeriksaan field audit di Console belum dilakukan |
-| 4 | Hapus dibatalkan | Menu ⋮ → **Hapus** → **Batal** | — | Dialog tertutup, laporan masih ada di daftar dan di Console | |
+| 4 | Hapus dibatalkan | Menu ⋮ → **Hapus** → **Batal** | — | Dialog tertutup, laporan masih ada di daftar dan di Console | Sesuai. Tombol Batal benar-benar membatalkan: dialog tertutup dan laporan tetap ada di daftar |
 | 5 | Hapus dikonfirmasi | Menu ⋮ → **Hapus** → **Hapus** | — | Laporan hilang dari daftar dan dari Console, muncul "Laporan ... dihapus." | Sesuai. Dialog menyebut lokasi, kategori, dan tanggal ("Gedung A - Ruang A201 — Air & Sanitasi pada 30 Nov 2026"), lalu muncul "Laporan Gedung A - Ruang A201 dihapus." dan laporannya hilang dari daftar |
-| 6 | Hapus milik akun lain | Masuk sebagai akun kedua, buka Console, salin id dokumen milik akun pertama | Id dokumen akun pertama | Penghapusan ditolak `permission-denied`; dokumen tetap ada | |
+| 6 | Hapus milik akun lain | Masuk sebagai akun kedua, buka Console, salin id dokumen milik akun pertama | Id dokumen akun pertama | Penghapusan ditolak `permission-denied`; dokumen tetap ada | Sesuai sebagian. Akun kedua (prabowo) tidak melihat laporan akun pertama sama sekali: Beranda 0 total dengan keadaan kosong "Belum ada laporan". Penolakan hapus lewat Console belum diuji |
 
 ## Kasus tambahan
 
@@ -42,7 +42,7 @@ perubahan benar-benar tersimpan di server, bukan hanya di layar.
 | - | --------- | ------- | ----- | --------------------- | ----------- |
 | 7 | Status bukan Menunggu tidak bisa diubah | Ubah `status` sebuah dokumen menjadi `Diproses` lewat Console, lalu buka menu ⋮ di aplikasi | Status `Diproses` | Menu **Ubah** dan **Hapus** nonaktif, disertai keterangan bahwa laporan sedang ditangani | |
 | 8 | Perubahan tampil tanpa refresh | Buka aplikasi di dua jendela Chrome dengan akun yang sama, tambah laporan di jendela pertama | — | Jendela kedua ikut menampilkan laporan baru tanpa F5 (bukti `snapshots()`, materi Minggu 10) | |
-| 9 | Isolasi antar pengguna | Masuk sebagai akun kedua, buka Beranda | — | Hanya laporan milik akun kedua yang tampil, meskipun koleksi `laporan` berisi dokumen kedua akun | |
+| 9 | Isolasi antar pengguna | Masuk sebagai akun kedua, buka Beranda | — | Hanya laporan milik akun kedua yang tampil, meskipun koleksi `laporan` berisi dokumen kedua akun | Sesuai. Akun prabowo melihat 0 laporan; setelah masuk kembali ke akun pertama, 2 laporan miliknya tampil lagi tanpa perubahan |
 
 ## Aturan keamanan
 
