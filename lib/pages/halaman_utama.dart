@@ -22,16 +22,21 @@ import 'laporan_saya_page.dart';
 /// Dengan meneruskan UID sebagai parameter, semua halaman mendapat nilai
 /// yang sama tanpa bergantung pada posisi widget di pohon.
 class HalamanUtama extends StatefulWidget {
-  const HalamanUtama({super.key, required this.uid});
+  const HalamanUtama({super.key, required this.uid, this.indeksAwal = 0});
 
   final String uid;
+
+  /// Menu yang terbuka saat halaman ini pertama tampil. Bawaannya Beranda.
+  /// Dipakai pratinjau untuk membuka Laporan Saya langsung tanpa menekan
+  /// menu lebih dulu.
+  final int indeksAwal;
 
   @override
   State<HalamanUtama> createState() => _HalamanUtamaState();
 }
 
 class _HalamanUtamaState extends State<HalamanUtama> {
-  int _indeks = 0;
+  late int _indeks = widget.indeksAwal;
 
   static const List<NavigationDestination> _tujuan = <NavigationDestination>[
     NavigationDestination(
@@ -65,18 +70,33 @@ class _HalamanUtamaState extends State<HalamanUtama> {
           children: <Widget>[
             Container(
               width: lebarRail,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[maroon, maroonGelap],
-                ),
-              ),
+              decoration: const BoxDecoration(gradient: gradienRail),
               // Tombol Keluar ditempatkan lewat Stack, bukan lewat parameter
               // trailing NavigationRail. Pada versi Flutter ini trailing
               // menempel langsung di bawah daftar menu, bukan di dasar rail.
               child: Stack(
                 children: <Widget>[
+                  // Cahaya lembut di sudut atas. Tanpa ini rail terlihat
+                  // seperti bidang cat rata; dengan ini panelnya terasa
+                  // punya kedalaman tanpa menambah warna baru.
+                  const Positioned(
+                    left: -60,
+                    top: -80,
+                    width: 260,
+                    height: 260,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            colors: <Color>[
+                              Color(0x1FFFFFFF),
+                              Color(0x00FFFFFF),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   NavigationRail(
                     backgroundColor: Colors.transparent,
                     extended: true,
@@ -143,13 +163,13 @@ class _KeluarRail extends StatelessWidget {
           onPressed: () => AuthLayanan.keluar(),
           icon: Icon(
             Icons.logout,
-            size: 18,
-            color: Colors.white.withValues(alpha: 0.75),
+            size: 17,
+            color: Colors.white.withValues(alpha: 0.72),
           ),
           label: Text(
             'Keluar',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.82),
+              color: Colors.white.withValues(alpha: 0.80),
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
@@ -157,7 +177,10 @@ class _KeluarRail extends StatelessWidget {
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
             ),
           ),
         ),
@@ -185,16 +208,20 @@ class _MerekRail extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(12),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[Color(0x33FFFFFF), Color(0x14FFFFFF)],
+                ),
+                borderRadius: BorderRadius.circular(13),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.22),
+                  color: Colors.white.withValues(alpha: 0.20),
                 ),
               ),
               child: const Icon(
                 Icons.account_balance_outlined,
                 color: Colors.white,
-                size: 21,
+                size: 20,
               ),
             ),
             const SizedBox(width: 12),

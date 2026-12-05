@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/data_laporan.dart';
@@ -7,6 +9,7 @@ import '../layanan/lingkup_data.dart';
 import '../layanan/pesan_galat.dart';
 import '../theme/app_theme.dart';
 import '../widgets/foto_kampus.dart';
+import '../widgets/gerak.dart';
 import '../widgets/keadaan_kosong.dart';
 import '../widgets/label_status.dart';
 import 'detail_laporan_page.dart';
@@ -17,6 +20,11 @@ import 'form_laporan_page.dart';
 /// Sejak Minggu 10 halaman ini tidak lagi menyimpan daftar sendiri. Ia
 /// membaca stream Firestore, sehingga setiap perubahan dokumen langsung
 /// terlihat tanpa memuat ulang halaman (materi Minggu 10 slide 17).
+///
+/// Susunan layar lebar sengaja tidak simetris: kolom kiri memuat sapuan
+/// dan daftar laporan, kolom kanan memuat ringkasan status yang tingginya
+/// tetap. Kolom kanan yang lebih sempit membuat mata langsung menemukan
+/// angka, lalu turun ke daftar.
 class BerandaPage extends StatefulWidget {
   const BerandaPage({super.key, required this.uid});
 
@@ -29,6 +37,15 @@ class BerandaPage extends StatefulWidget {
 class _BerandaPageState extends State<BerandaPage> {
   Stream<List<Laporan>>? _stream;
   Stream<String?>? _nama;
+
+  /// Lebar kolom isi. Dipakai juga oleh AppBar supaya judulnya sejajar.
+  static const double _lebarKonten = 1000;
+
+  /// Di bawah lebar ini susunan dua kolom tidak muat, jadi isi ditumpuk.
+  static const double _batasBento = 940;
+
+  /// Lebar kolom ringkasan pada susunan dua kolom.
+  static const double _lebarSamping = 304;
 
   @override
   void didChangeDependencies() {
@@ -76,7 +93,7 @@ class _BerandaPageState extends State<BerandaPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Beranda'),
-        titleSpacing: tepiJudul(context, 980, adaRail: adaRail),
+        titleSpacing: tepiJudul(context, _lebarKonten, adaRail: adaRail),
         actions: <Widget>[
           // Keluar memicu authStateChanges(), lalu CekStatusLogin
           // mengembalikan pengguna ke halaman masuk.
@@ -115,13 +132,14 @@ class _BerandaPageState extends State<BerandaPage> {
           return SingleChildScrollView(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 980),
+                constraints: const BoxConstraints(maxWidth: _lebarKonten),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      StreamBuilder<String?>(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                  child: LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints batas) {
+                      final bool bento = batas.maxWidth >= _batasBento;
+
+                      final Widget sapuan = StreamBuilder<String?>(
                         stream: _nama,
                         builder: (
                           BuildContext context,
@@ -132,70 +150,69 @@ class _BerandaPageState extends State<BerandaPage> {
                             onBuatLaporan: _bukaFormLaporan,
                           );
                         },
-                      ),
-                      const SizedBox(height: jarakBesar),
-                      if (galat != null)
-                        _KotakGalat(
-                          pesan: pesanDariGalat(galat),
-                          onCobaLagi: _muatUlang,
-                        )
-                      else ...<Widget>[
-                        _BarisRingkasan(data: data),
-                        const SizedBox(height: jarakBesar),
-                        Row(
+                      );
+
+                      final Widget daftar = _DaftarLaporan(
+                        terbaru: terbaru,
+                        memuat: memuat,
+                        galat: galat,
+                        onCobaLagi: _muatUlang,
+                        onBuka: _bukaDetail,
+                      );
+
+                      if (bento) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            const Expanded(
-                              child: Text(
-                                'Laporan Terbaru',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: teksUtama,
-                                  letterSpacing: -0.3,
-                                ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  Muncul(child: sapuan),
+                                  const SizedBox(height: jarakBesar),
+                                  Muncul(indeks: 1, child: daftar),
+                                ],
                               ),
                             ),
-                            if (terbaru.isNotEmpty)
-                              Text(
-                                '${terbaru.length} terakhir',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: teksSekunder,
-                                ),
+                            const SizedBox(width: 20),
+                            SizedBox(
+                              width: _lebarSamping,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  Muncul(
+                                    indeks: 1,
+                                    child: _PanelRingkasan(data: data),
+                                  ),
+                                  const SizedBox(height: jarakSedang),
+                                  const Muncul(
+                                    indeks: 2,
+                                    jarak: 10,
+                                    child: _PanelTips(),
+                                  ),
+                                ],
                               ),
+                            ),
                           ],
-                        ),
-                        const SizedBox(height: jarakSedang),
-                        if (memuat)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(
-                              vertical: jarakBesar,
+                        );
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Muncul(child: sapuan),
+                          const SizedBox(height: jarakBesar),
+                          if (galat == null) ...<Widget>[
+                            Muncul(
+                              indeks: 1,
+                              child: _BarisRingkasan(data: data),
                             ),
-                            child: Center(
-                              child: CircularProgressIndicator(color: maroon),
-                            ),
-                          )
-                        else if (terbaru.isEmpty)
-                          const SizedBox(
-                            height: 240,
-                            child: KeadaanKosong(
-                              ikon: Icons.inbox_outlined,
-                              pesan: 'Belum ada laporan',
-                              petunjuk: 'Tekan tombol Buat Laporan untuk '
-                                  'mengirim laporan pertama Anda.',
-                            ),
-                          )
-                        else
-                          for (final Laporan laporan in terbaru)
-                            ...<Widget>[
-                              _KartuLaporan(
-                                laporan: laporan,
-                                onTap: () => _bukaDetail(laporan),
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                      ],
-                    ],
+                            const SizedBox(height: jarakBesar),
+                          ],
+                          Muncul(indeks: 2, child: daftar),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -207,8 +224,501 @@ class _BerandaPageState extends State<BerandaPage> {
   }
 }
 
-/// Empat kartu ringkasan. Di layar sempit disusun dua per baris supaya
-/// angkanya tetap terbaca, bukan diperkecil sampai tidak terbaca.
+/// Judul bagian "Laporan Terbaru" beserta isinya.
+///
+/// Dipisah supaya susunan dua kolom dan susunan bertumpuk memakai bagian
+/// yang sama, bukan dua salinan kode yang harus dirawat bersamaan.
+class _DaftarLaporan extends StatelessWidget {
+  const _DaftarLaporan({
+    required this.terbaru,
+    required this.memuat,
+    required this.galat,
+    required this.onCobaLagi,
+    required this.onBuka,
+  });
+
+  final List<Laporan> terbaru;
+  final bool memuat;
+  final Object? galat;
+  final VoidCallback onCobaLagi;
+  final ValueChanged<Laporan> onBuka;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            const Expanded(
+              child: Text(
+                'Laporan Terbaru',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: teksUtama,
+                  letterSpacing: -0.4,
+                ),
+              ),
+            ),
+            if (terbaru.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: bayanganKartu,
+                ),
+                child: Text(
+                  '${terbaru.length} terakhir',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: teksSekunder,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: jarakSedang),
+        if (galat != null)
+          _KotakGalat(pesan: pesanDariGalat(galat!), onCobaLagi: onCobaLagi)
+        else if (memuat)
+          const KerangkaMuat(banyak: 3)
+        else if (terbaru.isEmpty)
+          const SizedBox(
+            height: 240,
+            child: KeadaanKosong(
+              ikon: Icons.inbox_outlined,
+              pesan: 'Belum ada laporan',
+              petunjuk: 'Tekan tombol Buat Laporan untuk '
+                  'mengirim laporan pertama Anda.',
+            ),
+          )
+        else
+          for (int i = 0; i < terbaru.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(height: 10),
+            Muncul(
+              indeks: 2 + i,
+              jarak: 10,
+              child: _KartuLaporan(
+                laporan: terbaru[i],
+                onTap: () => onBuka(terbaru[i]),
+              ),
+            ),
+          ],
+      ],
+    );
+  }
+}
+
+/// Panel ringkasan pada kolom kanan layar lebar.
+///
+/// Isinya donat perbandingan status dan tiga baris angka. Donat dipilih
+/// daripada grafik batang karena jumlah statusnya hanya tiga: sudut juring
+/// lebih cepat dibandingkan daripada tiga batang terpisah.
+class _PanelRingkasan extends StatelessWidget {
+  const _PanelRingkasan({required this.data});
+
+  final List<Laporan> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final int menunggu = hitungLaporan(data, status: statusMenunggu);
+    final int diproses = hitungLaporan(data, status: statusDiproses);
+    final int selesai = hitungLaporan(data, status: statusSelesai);
+    final int total = hitungLaporan(data);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radiusHero),
+        boxShadow: bayanganKartu,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Expanded(
+                child: Text(
+                  'Ringkasan',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: teksUtama,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: maroon.withValues(alpha: 0.07),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.donut_small_outlined,
+                  size: 16,
+                  color: maroon,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Center(
+            child: _DonatStatus(
+              menunggu: menunggu,
+              diproses: diproses,
+              selesai: selesai,
+              total: total,
+            ),
+          ),
+          const SizedBox(height: 20),
+          _BarisStatus(
+            label: 'Menunggu',
+            nilai: menunggu,
+            total: total,
+            warna: warnaMenunggu,
+            ikon: Icons.schedule_outlined,
+          ),
+          const SizedBox(height: 12),
+          _BarisStatus(
+            label: 'Diproses',
+            nilai: diproses,
+            total: total,
+            warna: maroon,
+            ikon: Icons.autorenew_outlined,
+          ),
+          const SizedBox(height: 12),
+          _BarisStatus(
+            label: 'Selesai',
+            nilai: selesai,
+            total: total,
+            warna: warnaBerhasil,
+            ikon: Icons.check_circle_outline,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Donat perbandingan status. Digambar sendiri dengan [CustomPainter]
+/// supaya tidak menambah paket grafik hanya untuk satu bentuk.
+class _DonatStatus extends StatelessWidget {
+  const _DonatStatus({
+    required this.menunggu,
+    required this.diproses,
+    required this.selesai,
+    required this.total,
+  });
+
+  final int menunggu;
+  final int diproses;
+  final int selesai;
+  final int total;
+
+  static const double _ukuran = 140;
+  static const double _tebal = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: _ukuran,
+      height: _ukuran,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          CustomPaint(
+            size: const Size(_ukuran, _ukuran),
+            painter: _PelukisDonat(
+              bagian: <double>[
+                menunggu.toDouble(),
+                diproses.toDouble(),
+                selesai.toDouble(),
+              ],
+              warna: const <Color>[warnaMenunggu, maroon, warnaBerhasil],
+              total: total,
+              tebal: _tebal,
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              AngkaBerjalan(
+                nilai: total,
+                gaya: const TextStyle(
+                  fontSize: 30,
+                  height: 1.05,
+                  fontWeight: FontWeight.w800,
+                  color: teksUtama,
+                  letterSpacing: -1,
+                ),
+              ),
+              const SizedBox(height: 2),
+              const Text(
+                'laporan',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: teksSekunder,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PelukisDonat extends CustomPainter {
+  _PelukisDonat({
+    required this.bagian,
+    required this.warna,
+    required this.total,
+    required this.tebal,
+  });
+
+  final List<double> bagian;
+  final List<Color> warna;
+  final int total;
+  final double tebal;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect kotak = Rect.fromLTWH(
+      tebal / 2,
+      tebal / 2,
+      size.width - tebal,
+      size.height - tebal,
+    );
+
+    final Paint latar = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = tebal
+      ..color = const Color(0xFFEFF1F6);
+    canvas.drawArc(kotak, 0, math.pi * 2, false, latar);
+
+    if (total <= 0) return;
+
+    // Juring diberi celah kecil supaya batas antarstatus terbaca tanpa
+    // perlu garis pemisah.
+    //
+    // Ujung juring sengaja rata (butt), bukan bulat. Dengan ujung bulat,
+    // setengah tebal garis menonjol melewati titik akhir dan celah antar
+    // juring ikut tertutup, sehingga sebagian batas status hilang.
+    const double celah = 0.055;
+    double mulai = -math.pi / 2;
+
+    for (int i = 0; i < bagian.length; i++) {
+      if (bagian[i] <= 0) continue;
+      final double penuh = math.pi * 2 * (bagian[i] / total);
+      final double sapuan = penuh > celah ? penuh - celah : penuh;
+
+      final Paint kuas = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = tebal
+        ..strokeCap = StrokeCap.butt
+        ..color = warna[i];
+      canvas.drawArc(kotak, mulai, sapuan, false, kuas);
+
+      mulai += penuh;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PelukisDonat lama) {
+    return lama.total != total ||
+        lama.bagian[0] != bagian[0] ||
+        lama.bagian[1] != bagian[1] ||
+        lama.bagian[2] != bagian[2];
+  }
+}
+
+/// Kartu tips singkat pada kolom kanan.
+///
+/// Bukan hiasan: tiga hal di bawah ini adalah penyebab paling sering sebuah
+/// laporan harus ditanyakan ulang ke pelapor. Isinya sengaja tidak
+/// menyebut petugas atau tenggat, karena aplikasi ini belum punya peran
+/// petugas dan statusnya masih diubah lewat Firebase Console.
+class _PanelTips extends StatelessWidget {
+  const _PanelTips();
+
+  static const List<String> _tips = <String>[
+    'Sebutkan lokasi sampai nama ruang, bukan hanya nama gedung.',
+    'Tulis jumlah unit yang rusak supaya petugas bisa menyiapkan alat.',
+    'Pantau perubahan status lewat menu Laporan Saya.',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radiusHero),
+        boxShadow: bayanganKartu,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: warnaMenunggu.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.lightbulb_outline,
+                  size: 16,
+                  color: warnaMenunggu,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Agar cepat ditangani',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: teksUtama,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          for (int i = 0; i < _tips.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isianLatar,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: teksSekunder,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _tips[i],
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: teksSekunder,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu baris status: titik warna, nama, batang tipis, lalu jumlahnya.
+class _BarisStatus extends StatelessWidget {
+  const _BarisStatus({
+    required this.label,
+    required this.nilai,
+    required this.total,
+    required this.warna,
+    required this.ikon,
+  });
+
+  final String label;
+  final int nilai;
+  final int total;
+  final Color warna;
+  final IconData ikon;
+
+  @override
+  Widget build(BuildContext context) {
+    final double porsi = total <= 0 ? 0 : (nilai / total).clamp(0.0, 1.0);
+
+    return Row(
+      children: <Widget>[
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: warna.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(ikon, size: 15, color: warna),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: teksSekunder,
+                ),
+              ),
+              const SizedBox(height: 5),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: porsi,
+                  minHeight: 4,
+                  backgroundColor: const Color(0xFFEFF1F6),
+                  valueColor: AlwaysStoppedAnimation<Color>(warna),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          '$nilai',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: warna,
+            letterSpacing: -0.4,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Empat kartu ringkasan untuk layar yang belum cukup lebar untuk susunan
+/// dua kolom. Di layar sempit disusun dua per baris supaya angkanya tetap
+/// terbaca, bukan diperkecil sampai tidak terbaca.
 class _BarisRingkasan extends StatelessWidget {
   const _BarisRingkasan({required this.data});
 
@@ -300,8 +810,7 @@ class _KartuRingkasan extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(radiusKartu),
-        border: Border.all(color: garisNetral),
-        boxShadow: bayanganLembut,
+        boxShadow: bayanganKartu,
       ),
       child: Row(
         children: <Widget>[
@@ -310,7 +819,7 @@ class _KartuRingkasan extends StatelessWidget {
             height: 38,
             decoration: BoxDecoration(
               color: warna.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(ikon, size: 19, color: warna),
           ),
@@ -320,14 +829,14 @@ class _KartuRingkasan extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
-                  '$nilai',
-                  maxLines: 1,
-                  style: TextStyle(
+                AngkaBerjalan(
+                  nilai: nilai,
+                  gaya: TextStyle(
                     fontSize: 22,
                     height: 1.1,
                     fontWeight: FontWeight.w800,
                     color: warna,
+                    letterSpacing: -0.6,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -363,7 +872,7 @@ class _KotakGalat extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(radiusKartu),
-        border: Border.all(color: warnaGalat.withValues(alpha: 0.25)),
+        boxShadow: bayanganKartu,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,24 +931,24 @@ class _Sapuan extends StatelessWidget {
       builder: (BuildContext context, BoxConstraints batas) {
         final double lebar = batas.maxWidth;
 
-        // Di bawah 820 px foto tidak muat tanpa menabrak teks, jadi kepala
+        // Di bawah 560 px foto tidak muat tanpa menabrak teks, jadi kepala
         // halaman dibiarkan sebagai gradien bersih.
-        final bool adaFoto = lebar >= 820;
-        final double lebarFoto = adaFoto ? lebar * 0.38 : 0;
+        final bool adaFoto = lebar >= 560;
+        final double lebarFoto = adaFoto ? lebar * 0.34 : 0;
         final double lebarTeks = adaFoto
-            ? (lebar - lebarFoto - 72).clamp(240.0, 520.0)
-            : 520.0;
+            ? (lebar - lebarFoto - 76).clamp(220.0, 480.0)
+            : 480.0;
 
         return Container(
           clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
             gradient: gradienMaroon,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(radiusHero),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: maroon.withValues(alpha: 0.22),
-                blurRadius: 26,
-                offset: const Offset(0, 12),
+                color: maroon.withValues(alpha: 0.24),
+                blurRadius: 30,
+                offset: const Offset(0, 14),
               ),
             ],
           ),
@@ -472,40 +981,56 @@ class _Sapuan extends StatelessWidget {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(26, 26, 26, 26),
+                padding: const EdgeInsets.fromLTRB(26, 24, 26, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 6,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(6, 6, 13, 6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
+                        color: Colors.white.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.18),
+                          color: Colors.white.withValues(alpha: 0.16),
                         ),
                       ),
-                      child: Text(
-                        sapaan,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Container(
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.22),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.person_outline,
+                              size: 12,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            sapaan,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Ada fasilitas yang perlu diperbaiki?',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 26,
-                        height: 1.25,
+                        fontSize: lebar < 620 ? 22 : 26,
+                        height: 1.22,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
+                        letterSpacing: -0.7,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -515,8 +1040,8 @@ class _Sapuan extends StatelessWidget {
                         'Laporkan kendala fasilitas kampus agar tim Sarpras '
                         'dapat segera menanganinya.',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.82),
-                          fontSize: 13.5,
+                          color: Colors.white.withValues(alpha: 0.80),
+                          fontSize: 13,
                           height: 1.6,
                         ),
                       ),
@@ -530,8 +1055,9 @@ class _Sapuan extends StatelessWidget {
                           backgroundColor: Colors.white,
                           foregroundColor: maroon,
                           padding: const EdgeInsets.symmetric(horizontal: 20),
+                          elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(radiusIsian),
+                            borderRadius: BorderRadius.circular(14),
                           ),
                         ),
                         child: const Row(
@@ -563,17 +1089,13 @@ class _KartuLaporan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
+    return KartuAngkat(
+      child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(radiusKartu),
-        border: Border.all(color: garisNetral),
-      ),
-      child: Material(
-        color: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(radiusKartu),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
@@ -582,8 +1104,8 @@ class _KartuLaporan extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: maroon.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+                    color: maroon.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(13),
                   ),
                   child: const Icon(
                     Icons.report_outlined,
@@ -604,6 +1126,7 @@ class _KartuLaporan extends StatelessWidget {
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
                           color: teksUtama,
+                          letterSpacing: -0.2,
                         ),
                       ),
                       const SizedBox(height: 4),

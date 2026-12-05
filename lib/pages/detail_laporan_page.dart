@@ -237,7 +237,7 @@ class _IsiDetail extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: garisNetral),
+            boxShadow: bayanganKartu,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -309,7 +309,7 @@ class _IsiDetail extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(radiusKartu),
-            border: Border.all(color: garisNetral),
+            boxShadow: bayanganKartu,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Column(
@@ -371,7 +371,7 @@ class _IsiDetail extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(radiusKartu),
-            border: Border.all(color: garisNetral),
+            boxShadow: bayanganKartu,
           ),
           child: Text(
             laporan.deskripsi,

@@ -322,9 +322,8 @@ class _LoginPageState extends State<LoginPage> {
       padding: const EdgeInsets.fromLTRB(26, 28, 26, 26),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: garisNetral),
-        boxShadow: bayanganLembut,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: bayanganKartu,
       ),
       child: Form(
         key: _kunciForm,
@@ -662,22 +661,15 @@ class _PanelMerek extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 40),
+                // Nama universitas tidak ditulis ulang di sini. Papan nama
+                // gerbang pada foto sudah memperlihatkannya dengan jelas,
+                // dan menulisnya lagi hanya membuat dua teks sama berdempet.
                 Container(
                   width: 54,
                   height: 3,
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.35),
                     borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'UNIVERSITAS STIKUBANK',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    letterSpacing: 1.4,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white.withValues(alpha: 0.62),
                   ),
                 ),
               ],

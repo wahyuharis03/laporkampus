@@ -137,6 +137,7 @@ lib/
   widgets/
     keadaan_kosong.dart         # komponen keadaan kosong yang dipakai ulang
     label_status.dart           # chip status Menunggu / Diproses / Selesai
+    gerak.dart                  # animasi masuk, angka berjalan, kartu angkat
 test/
   widget_test.dart              # 40 test: akun, login, beranda, form, ubah, hapus
 docs/
@@ -144,6 +145,8 @@ docs/
   tabel-uji-crud.md             # 11 kasus uji Firestore dan CRUD
 assets/
   gambar/kampus.jpg             # foto gerbang kampus, latar login dan Beranda
+  fonts/PlusJakartaSans-*.ttf   # lima bobot huruf antarmuka
+  fonts/OFL.txt                 # lisensi huruf (SIL Open Font License)
 firestore.rules                 # aturan keamanan Firestore, disalin ke Console
 ```
 
@@ -310,16 +313,33 @@ mengubah warna primer. Palet tetap dibatasi:
 
 - Primer maroon `#800020`, dengan dua turunannya `#A8143F` dan `#530016` untuk
   gradien kepala halaman dan sidebar
-- Latar `#F6F7F9`, teks utama `#1F2233`, teks sekunder `#6B7280`, garis
-  `#E3E7EE`, latar isian `#F8F9FC`
+- Latar `#F4F5F8`, teks utama `#161A2B`, teks sekunder `#6B7280`, garis
+  `#E8EBF1`, latar isian `#F6F7FA`
 - Status: menunggu `#D97706`, selesai `#15803D`, galat `#DC2626`
-- Jarak kelipatan 8 (8 / 16 / 24), radius 12 (isian) dan 16 (kartu), tombol
-  utama tinggi 52
+- Jarak kelipatan 8 (8 / 16 / 24), radius bertingkat: 14 (isian), 20 (kartu),
+  26 (panel), tombol utama tinggi 52
 
-Ciri tampilan yang dipakai konsisten: kepala halaman bergradien maroon dengan
-foto gedung di sisi kanan, kartu putih bergaris halus tanpa bayangan tebal,
-chip status berbentuk pil dengan titik warna, dan sidebar maroon berisi merek
-di atas serta tombol Keluar di dasar.
+Ciri tampilan yang dipakai konsisten:
+
+- **Huruf Plus Jakarta Sans**, bukan Arial. Berkasnya ada di `assets/fonts/`
+  (lima bobot, masing-masing sekitar 55 KB setelah dipangkas ke rentang Latin)
+  dan lisensinya OFL, disertakan sebagai `OFL.txt`
+- **Kartu tanpa garis**, dipisahkan dari latar oleh bayangan berlapis tiga.
+  Satu lapis bayangan terlihat seperti garis kabur; tiga lapis meniru cahaya
+  ruangan
+- **Beranda asimetris**: kolom kiri berisi sapuan dan daftar laporan, kolom
+  kanan berisi panel ringkasan dengan donat status dan kartu tips. Di bawah
+  940 px isi ditumpuk satu kolom dengan empat kartu angka
+- **Gerak halus**: isi muncul bertahap (fade + geser 14 px), angka statistik
+  menghitung naik, kartu terangkat saat kursor lewat. Semua animasi berhingga
+  — animasi berulang akan membuat `pumpAndSettle()` pada widget test
+  menggantung
+- **Menghormati "kurangi gerak"**: bila pengaturan aksesibilitas sistem meminta
+  animasi dikurangi, semua isi langsung tampil pada keadaan akhir
+
+Ciri lain yang tidak berubah: kepala halaman bergradien maroon dengan foto
+gedung di sisi kanan, chip status berbentuk pil dengan titik warna, dan sidebar
+maroon berisi merek di atas serta tombol Keluar di dasar.
 
 ## Mengganti foto pada tampilan
 

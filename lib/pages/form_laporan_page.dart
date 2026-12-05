@@ -628,7 +628,7 @@ class _Bagian extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(radiusKartu),
-        border: Border.all(color: garisNetral),
+        boxShadow: bayanganKartu,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

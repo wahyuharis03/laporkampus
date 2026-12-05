@@ -5,6 +5,7 @@ import '../layanan/layanan_data.dart';
 import '../layanan/lingkup_data.dart';
 import '../layanan/pesan_galat.dart';
 import '../theme/app_theme.dart';
+import '../widgets/gerak.dart';
 import '../widgets/keadaan_kosong.dart';
 import '../widgets/label_status.dart';
 import 'detail_laporan_page.dart';
@@ -114,10 +115,15 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Halaman ini hidup di dalam kerangka ber-sidebar, jadi lebar sidebar
+    // ikut diperhitungkan. Tanpa itu judul AppBar bergeser ke kanan
+    // sekitar 120 px dari kolom isinya pada layar lebar.
+    final bool adaRail = MediaQuery.sizeOf(context).width >= 600;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Laporan Saya'),
-        titleSpacing: tepiJudul(context, 760),
+        titleSpacing: tepiJudul(context, 760, adaRail: adaRail),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -247,131 +253,137 @@ class _KartuLaporanSaya extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: maroon.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.report_outlined,
-                      color: maroon,
-                      size: 21,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const SizedBox(height: 1),
-                        Text(
-                          laporan.lokasi,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: teksUtama,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          '${laporan.kategori} • '
-                          '${formatTanggal(laporan.tanggal)} • '
-                          '${laporan.jumlahUnit} unit',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: teksSekunder,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  PopupMenuButton<String>(
-                    tooltip: laporan.bisaDiubah
-                        ? 'Ubah atau hapus'
-                        : 'Hanya laporan berstatus Menunggu yang dapat diubah',
-                    enabled: laporan.bisaDiubah,
-                    padding: EdgeInsets.zero,
-                    iconSize: 20,
-                    icon: Icon(
-                      Icons.more_vert,
-                      color: laporan.bisaDiubah ? teksSekunder : garisNetral,
-                    ),
-                    onSelected: (String nilai) {
-                      if (nilai == 'ubah') onUbah();
-                      if (nilai == 'hapus') onHapus();
-                    },
-                    itemBuilder: (BuildContext context) {
-                      return const <PopupMenuEntry<String>>[
-                        PopupMenuItem<String>(
-                          value: 'ubah',
-                          child: Text('Ubah'),
-                        ),
-                        PopupMenuItem<String>(
-                          value: 'hapus',
-                          child: Text('Hapus'),
-                        ),
-                      ];
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Text(
-                  laporan.deskripsi,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: teksSekunder,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Row(
+    // Bayangan digambar oleh KartuAngkat, bukan oleh Card. Dengan begitu
+    // kartu bisa terangkat saat disorot kursor tanpa kehilangan jenis
+    // widget Card yang dipakai widget test untuk menemukan kartu ini.
+    return KartuAngkat(
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    LabelStatus(status: laporan.status),
-                    const Spacer(),
-                    const Text(
-                      'Lihat detail',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: maroon.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(
+                        Icons.report_outlined,
                         color: maroon,
+                        size: 21,
                       ),
                     ),
-                    const SizedBox(width: 2),
-                    const Icon(
-                      Icons.chevron_right,
-                      size: 16,
-                      color: maroon,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const SizedBox(height: 1),
+                          Text(
+                            laporan.lokasi,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: teksUtama,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            '${laporan.kategori} • '
+                            '${formatTanggal(laporan.tanggal)} • '
+                            '${laporan.jumlahUnit} unit',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: teksSekunder,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: laporan.bisaDiubah
+                          ? 'Ubah atau hapus'
+                          : 'Hanya laporan berstatus Menunggu yang dapat diubah',
+                      enabled: laporan.bisaDiubah,
+                      padding: EdgeInsets.zero,
+                      iconSize: 20,
+                      icon: Icon(
+                        Icons.more_vert,
+                        color: laporan.bisaDiubah ? teksSekunder : garisNetral,
+                      ),
+                      onSelected: (String nilai) {
+                        if (nilai == 'ubah') onUbah();
+                        if (nilai == 'hapus') onHapus();
+                      },
+                      itemBuilder: (BuildContext context) {
+                        return const <PopupMenuEntry<String>>[
+                          PopupMenuItem<String>(
+                            value: 'ubah',
+                            child: Text('Ubah'),
+                          ),
+                          PopupMenuItem<String>(
+                            value: 'hapus',
+                            child: Text('Hapus'),
+                          ),
+                        ];
+                      },
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Text(
+                    laporan.deskripsi,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: teksSekunder,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Row(
+                    children: <Widget>[
+                      LabelStatus(status: laporan.status),
+                      const Spacer(),
+                      const Text(
+                        'Lihat detail',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: maroon,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 16,
+                        color: maroon,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
