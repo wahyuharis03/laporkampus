@@ -52,3 +52,6 @@ app.*.map.json
 
 # Berkas kerja pipeline dokumen (bukan bagian project)
 output/
+
+# Cache deploy Firebase Hosting
+.firebase/

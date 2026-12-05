@@ -18,6 +18,7 @@ Proyek individu MK Mobile and Web Application Development, Semester Ganjil 2026/
 - **Desain Figma (Minggu 4):**  
   <https://www.figma.com/make/RiyY93QWEjZXQP93Cx6Sui/Untitled?code-node-id=0-6\&p=f\&t=EnpQyA2fcK40nQhe-0\&fullscreen=1>
 - **Repository GitHub:** <https://github.com/wahyuharis03/laporkampus>
+- **Aplikasi online (Firebase Hosting):** <https://laporkampus-af3b5.web.app>
 - **Video presentasi UTS:** <https://github.com/wahyuharis03/laporkampus/releases/download/video-uts-final/laporkampus-uts.mp4>
 - **Proposal ringkas (PDF):** [`docs/Proposal-UTS-LaporKampus.pdf`](docs/Proposal-UTS-LaporKampus.pdf)
 
@@ -181,6 +182,8 @@ assets/
   fonts/PlusJakartaSans-*.ttf   # lima bobot huruf antarmuka
   fonts/OFL.txt                 # lisensi huruf (SIL Open Font License)
 firestore.rules                 # aturan keamanan Firestore, disalin ke Console
+firebase.json                   # konfigurasi Firebase Hosting
+.firebaserc                     # project Firebase yang dipakai saat deploy
 ```
 
 ## Cara menjalankan
@@ -243,6 +246,68 @@ dikosongkan:
 ```bash
 HTTP_PROXY= HTTPS_PROXY= http_proxy= https_proxy= flutter test
 ```
+
+## Menerbitkan ke web.app
+
+Aplikasi sudah berjalan di **<https://laporkampus-af3b5.web.app>** lewat
+Firebase Hosting. Alamat `*.web.app` dipilih karena tiga hal: tidak perlu
+membeli domain, otomatis masuk daftar domain yang diizinkan Firebase
+Authentication (jadi login langsung jalan tanpa menambah
+`unauthorized-domain`), dan sertifikat HTTPS-nya diurus Firebase.
+
+Paket **Spark sudah cukup** — Firebase Hosting tidak menuntut upgrade ke
+Blaze, jadi tidak ada kartu kredit yang perlu dimasukkan.
+
+### Menerbitkan ulang setelah aplikasi diubah
+
+```bash
+flutter build web --release
+firebase deploy --only hosting
+```
+
+Perintah pertama menghasilkan `build/web`, perintah kedua mengunggahnya.
+Sekitar satu menit untuk 41 MB. Situs lama tetap hidup sampai unggahan baru
+selesai, jadi pengguna tidak pernah melihat halaman setengah jadi.
+
+### Sekali saja di komputer baru
+
+```bash
+npm install -g firebase-tools
+firebase login          # membuka browser, masuk dengan akun pemilik project
+```
+
+`firebase login` hanya perlu sekali per komputer; kredensialnya disimpan di
+`~/.config/configstore/firebase-tools.json`. Untuk mencabutnya, jalankan
+`firebase logout`.
+
+### Isi `firebase.json`
+
+| Bagian | Gunanya |
+| ------ | ------- |
+| `public: build/web` | Folder hasil `flutter build web` yang diunggah |
+| `ignore` | `*.symbols` (6 MB simbol debug) dan `bingkai.html` tidak ikut terkirim |
+| `rewrites` | Semua jalur dilayani `index.html`, supaya mengetik URL langsung tidak menghasilkan 404 |
+| `headers` | `index.html` dan `flutter_service_worker.js` disajikan `no-cache`, sehingga versi baru langsung terpakai; gambar dan huruf di-cache 7 hari |
+
+Header `no-cache` sengaja dipasang pada **dua** sumber, `/` dan `/index.html`.
+Firebase mencocokkan header pada jalur yang diminta, bukan pada hasil rewrite,
+jadi tanpa entri `/` halaman utama akan tetap memakai cache bawaan satu jam.
+
+### Batas paket Spark
+
+10 GB penyimpanan dan **360 MB transfer per hari**. Sekali buka pertama
+mengunduh sekitar 1,2 MB setelah kompresi brotli (`main.dart.js` 3 MB menjadi
+679 KB), sisanya diambil dari cache service worker pada kunjungan berikutnya.
+Praktisnya puluhan kunjungan per hari — cukup untuk demo kelas, tetapi bila
+satu kelas membuka bersamaan dalam satu menit, batas harian bisa tersentuh.
+Kunjungan setelah itu akan ditolak sampai kuota harian direset.
+
+### Memakai domain sendiri
+
+Firebase Console → **Hosting** → **Add custom domain**, lalu ikuti petunjuk
+DNS yang diberikan. Setelah domain baru aktif, tambahkan juga ke
+**Authentication → Settings → Authorized domains**, kalau tidak login akan
+ditolak dengan `unauthorized-domain`.
 
 ## Catatan tentang autentikasi
 
