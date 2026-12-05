@@ -69,7 +69,7 @@ rancangan collection Firestore. Sumbernya ada di
 | ![Laporan saya di ponsel](docs/screenshot-laporan-saya-ponsel.png) | ![Pencarian tanpa hasil](docs/screenshot-laporan-tidak-cocok.png) |
 
 Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome pada
-1 Desember 2026, memakai data contoh. Tidak ada data pribadi di dalamnya.
+1–5 Desember 2026, memakai data contoh. Tidak ada data pribadi di dalamnya.
 Tampilan ponsel memakai `NavigationBar` di bawah; pada lebar 600 px ke atas
 menu berpindah menjadi sidebar maroon di kiri.
 
