@@ -5,6 +5,7 @@ import '../layanan/layanan_data.dart';
 import '../layanan/lingkup_data.dart';
 import '../layanan/pesan_galat.dart';
 import '../theme/app_theme.dart';
+import '../utils/filter_laporan.dart';
 import '../widgets/gerak.dart';
 import '../widgets/keadaan_kosong.dart';
 import '../widgets/label_status.dart';
@@ -14,12 +15,15 @@ import 'form_laporan_page.dart';
 /// Halaman Laporan Saya (H4 pada sitemap Minggu 3).
 ///
 /// Sejak Minggu 10 daftar ini berasal dari Firestore dan hanya memuat
-/// dokumen milik pengguna yang sedang masuk. Filter status dipakai untuk
-/// memperlihatkan keadaan kosong: filter yang tidak punya data akan
-/// menampilkan pesan penjelasan, bukan area kosong tanpa keterangan.
+/// dokumen milik pengguna yang sedang masuk.
 ///
 /// Sejak Minggu 11 setiap kartu punya menu Ubah dan Hapus, aktif hanya
 /// selama status laporan masih Menunggu.
+///
+/// Sejak Minggu 13 halaman ini bisa dicari dan disaring. Kata kunci dan chip
+/// status memakai satu fungsi penyaring yang sama di `utils/filter_laporan.dart`,
+/// sedangkan angka pada chip dihitung dari daftar lengkap supaya tidak
+/// berubah saat pengguna memfilter.
 class LaporanSayaPage extends StatefulWidget {
   const LaporanSayaPage({super.key, required this.uid});
 
@@ -30,13 +34,46 @@ class LaporanSayaPage extends StatefulWidget {
 }
 
 class _LaporanSayaPageState extends State<LaporanSayaPage> {
+  /// Lebar kolom isi. Dipakai juga oleh AppBar supaya judulnya sejajar.
+  static const double _lebarKonten = 1040;
+
+  /// Di atas lebar ini kartu disusun dua kolom. Diukur dari lebar yang
+  /// tersedia untuk daftar, bukan lebar jendela, supaya sidebar ikut
+  /// diperhitungkan.
+  static const double _batasDuaKolom = 860;
+
+  /// Tinggi kartu pada grid. Dipatok, bukan memakai rasio.
+  ///
+  /// `childAspectRatio` membuat tinggi bergantung pada lebar, sehingga kartu
+  /// meluber begitu judul atau deskripsi bertambah panjang (materi Minggu 13
+  /// bagian 7). Angka ini diambil dari tinggi isi kartu ditambah ruang
+  /// cadangan untuk judul satu baris yang lebih panjang.
+  static const double _tinggiKartuGrid = 164;
+
   String? _filter;
+  String _kataKunci = '';
+  final TextEditingController _kendaliCari = TextEditingController();
   Stream<List<Laporan>>? _stream;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _stream ??= LingkupData.of(context).layanan.streamLaporanSaya(widget.uid);
+  }
+
+  @override
+  void dispose() {
+    _kendaliCari.dispose();
+    super.dispose();
+  }
+
+  void _ubahKataKunci(String nilai) {
+    setState(() => _kataKunci = nilai);
+  }
+
+  void _bersihkanPencarian() {
+    _kendaliCari.clear();
+    setState(() => _kataKunci = '');
   }
 
   void _bukaDetail(Laporan laporan) {
@@ -123,110 +160,206 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Laporan Saya'),
-        titleSpacing: tepiJudul(context, 760, adaRail: adaRail),
+        titleSpacing: tepiJudul(context, _lebarKonten, adaRail: adaRail),
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    const Text(
-                      'Kelola semua laporan yang pernah Anda buat.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: teksSekunder,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      height: 38,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: <Widget>[
-                          _ChipFilter(
-                            label: 'Semua',
-                            aktif: _filter == null,
-                            onTap: () => setState(() => _filter = null),
-                          ),
-                          for (final String status in daftarStatus)
-                            _ChipFilter(
-                              label: status,
-                              aktif: _filter == status,
-                              onTap: () => setState(() => _filter = status),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: StreamBuilder<List<Laporan>>(
-                  stream: _stream,
-                  builder: (
-                    BuildContext context,
-                    AsyncSnapshot<List<Laporan>> snapshot,
-                  ) {
-                    if (snapshot.hasError) {
-                      return KeadaanKosong(
-                        ikon: Icons.cloud_off_outlined,
-                        pesan: 'Gagal memuat laporan',
-                        petunjuk: pesanDariGalat(snapshot.error!),
-                      );
-                    }
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(
-                        child: CircularProgressIndicator(color: maroon),
-                      );
-                    }
+          constraints: const BoxConstraints(maxWidth: _lebarKonten),
+          // StreamBuilder membungkus seluruh isi, bukan hanya daftar.
+          // Alasannya: angka pada chip harus dihitung dari daftar lengkap,
+          // dan daftar lengkap itu baru tersedia di dalam snapshot.
+          child: StreamBuilder<List<Laporan>>(
+            stream: _stream,
+            builder: (
+              BuildContext context,
+              AsyncSnapshot<List<Laporan>> snapshot,
+            ) {
+              final List<Laporan> semua = snapshot.data ?? const <Laporan>[];
+              final Map<String, int> jumlah = hitungStatus(semua);
+              final List<Laporan> hasil = saringLaporan(
+                semua,
+                kataKunci: _kataKunci,
+                status: _filter ?? semuaStatus,
+              );
 
-                    final List<Laporan> semua =
-                        snapshot.data ?? const <Laporan>[];
-                    final List<Laporan> data = _filter == null
-                        ? semua
-                        : semua
-                            .where((Laporan l) => l.status == _filter)
-                            .toList();
-
-                    if (data.isEmpty) {
-                      return KeadaanKosong(
-                        ikon: Icons.inbox_outlined,
-                        pesan: _filter == null
-                            ? 'Belum ada laporan'
-                            : 'Tidak ada laporan berstatus $_filter',
-                        petunjuk: _filter == null
-                            ? 'Laporan yang Anda kirim akan muncul di sini.'
-                            : 'Coba pilih filter lain atau kirim laporan baru '
-                                'dari halaman Beranda.',
-                      );
-                    }
-
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                      itemCount: data.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (BuildContext context, int index) {
-                        final Laporan laporan = data[index];
-                        return _KartuLaporanSaya(
-                          laporan: laporan,
-                          onTap: () => _bukaDetail(laporan),
-                          onUbah: () => _bukaUbah(laporan),
-                          onHapus: () => _konfirmasiHapus(laporan),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _Kepala(
+                    kendaliCari: _kendaliCari,
+                    kataKunci: _kataKunci,
+                    status: _filter,
+                    jumlah: jumlah,
+                    onKataKunci: _ubahKataKunci,
+                    onBersihkan: _bersihkanPencarian,
+                    onStatus: (String? status) {
+                      setState(() => _filter = status);
+                    },
+                  ),
+                  Expanded(child: _isi(snapshot, semua, hasil)),
+                ],
+              );
+            },
           ),
         ),
+      ),
+    );
+  }
+
+  /// Bagian yang berganti-ganti: galat, memuat, kosong, daftar, atau grid.
+  Widget _isi(
+    AsyncSnapshot<List<Laporan>> snapshot,
+    List<Laporan> semua,
+    List<Laporan> hasil,
+  ) {
+    if (snapshot.hasError) {
+      return KeadaanKosong(
+        ikon: Icons.cloud_off_outlined,
+        pesan: 'Gagal memuat laporan',
+        petunjuk: pesanDariGalat(snapshot.error!),
+      );
+    }
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const Center(child: CircularProgressIndicator(color: maroon));
+    }
+
+    // Dua sebab daftar bisa kosong, dan keduanya butuh pesan berbeda.
+    // Satu pesan untuk dua keadaan membuat pengguna mengira datanya hilang
+    // saat kata kuncinya saja yang tidak cocok (materi Minggu 13 bagian 6).
+    if (semua.isEmpty) {
+      return const KeadaanKosong(
+        ikon: Icons.inbox_outlined,
+        pesan: 'Belum ada laporan',
+        petunjuk: 'Laporan yang Anda kirim akan muncul di sini.',
+      );
+    }
+    if (hasil.isEmpty) {
+      return const KeadaanKosong(
+        ikon: Icons.search_off,
+        pesan: 'Tidak ada laporan yang cocok',
+        petunjuk: 'Ubah kata kunci atau pilih status lain. Kata kunci '
+            'dicocokkan ke lokasi, kategori, deskripsi, dan tanggal.',
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints batas) {
+        // Satu pohon widget, dua tata letak. Ambangnya diukur dari lebar
+        // yang tersedia, bukan lebar jendela, supaya sidebar ikut dihitung.
+        if (batas.maxWidth >= _batasDuaKolom) {
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisExtent: _tinggiKartuGrid,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
+            itemCount: hasil.length,
+            itemBuilder: (BuildContext context, int index) {
+              return _kartu(hasil[index], penuh: true);
+            },
+          );
+        }
+
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          itemCount: hasil.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (BuildContext context, int index) {
+            return _kartu(hasil[index], penuh: false);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _kartu(Laporan laporan, {required bool penuh}) {
+    return _KartuLaporanSaya(
+      laporan: laporan,
+      penuh: penuh,
+      onTap: () => _bukaDetail(laporan),
+      onUbah: () => _bukaUbah(laporan),
+      onHapus: () => _konfirmasiHapus(laporan),
+    );
+  }
+}
+
+/// Keterangan halaman, bilah cari, dan chip status.
+///
+/// Chip disusun dengan [Wrap], bukan deretan mendatar yang bisa digeser.
+/// Dengan Wrap, seluruh pilihan tetap terlihat pada layar sempit tanpa
+/// perlu digeser lebih dulu.
+class _Kepala extends StatelessWidget {
+  const _Kepala({
+    required this.kendaliCari,
+    required this.kataKunci,
+    required this.status,
+    required this.jumlah,
+    required this.onKataKunci,
+    required this.onBersihkan,
+    required this.onStatus,
+  });
+
+  final TextEditingController kendaliCari;
+  final String kataKunci;
+  final String? status;
+  final Map<String, int> jumlah;
+  final ValueChanged<String> onKataKunci;
+  final VoidCallback onBersihkan;
+  final ValueChanged<String?> onStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Text(
+            'Kelola semua laporan yang pernah Anda buat.',
+            style: TextStyle(fontSize: 13, color: teksSekunder),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: kendaliCari,
+            onChanged: onKataKunci,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Cari lokasi, kategori, atau deskripsi',
+              prefixIcon: const Icon(Icons.search, size: 20),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              suffixIcon: kataKunci.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Bersihkan pencarian',
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: onBersihkan,
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _ChipFilter(
+                label: 'Semua',
+                jumlah: jumlah[kunciTotal] ?? 0,
+                aktif: status == null,
+                onTap: () => onStatus(null),
+              ),
+              for (final String nama in daftarStatus)
+                _ChipFilter(
+                  label: nama,
+                  jumlah: jumlah[nama] ?? 0,
+                  aktif: status == nama,
+                  onTap: () => onStatus(nama),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -241,12 +374,18 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
 class _KartuLaporanSaya extends StatelessWidget {
   const _KartuLaporanSaya({
     required this.laporan,
+    required this.penuh,
     required this.onTap,
     required this.onUbah,
     required this.onHapus,
   });
 
   final Laporan laporan;
+
+  /// Benar bila kartu berada di dalam sel grid yang tingginya sudah dipatok.
+  /// Saat itu isi kartu disebar sampai dasar sel; pada daftar biasa kartu
+  /// cukup setinggi isinya.
+  final bool penuh;
   final VoidCallback onTap;
   final VoidCallback onUbah;
   final VoidCallback onHapus;
@@ -265,6 +404,7 @@ class _KartuLaporanSaya extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: penuh ? MainAxisSize.max : MainAxisSize.min,
               children: <Widget>[
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,7 +498,9 @@ class _KartuLaporanSaya extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                // Pada grid, baris status didorong ke dasar sel supaya
+                // kartu yang berdampingan punya garis dasar yang sama.
+                if (penuh) const Spacer() else const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: Row(
@@ -394,35 +536,38 @@ class _KartuLaporanSaya extends StatelessWidget {
 class _ChipFilter extends StatelessWidget {
   const _ChipFilter({
     required this.label,
+    required this.jumlah,
     required this.aktif,
     required this.onTap,
   });
 
   final String label;
+
+  /// Jumlah laporan berstatus ini, dihitung dari daftar lengkap.
+  final int jumlah;
   final bool aktif;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: jarakKecil),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: aktif,
-        onSelected: (_) => onTap(),
-        showCheckmark: false,
-        visualDensity: VisualDensity.compact,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-        labelStyle: TextStyle(
-          fontSize: 12.5,
-          fontWeight: aktif ? FontWeight.w700 : FontWeight.w500,
-          color: aktif ? Colors.white : teksSekunder,
-        ),
-        selectedColor: maroon,
-        backgroundColor: Colors.white,
-        side: BorderSide(
-          color: aktif ? maroon : garisNetral,
-        ),
+    // Jarak antarchip diatur Wrap, jadi chip tidak lagi menambah margin
+    // sendiri di kanan.
+    return ChoiceChip(
+      label: Text('$label ($jumlah)'),
+      selected: aktif,
+      onSelected: (_) => onTap(),
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+      labelStyle: TextStyle(
+        fontSize: 12.5,
+        fontWeight: aktif ? FontWeight.w700 : FontWeight.w500,
+        color: aktif ? Colors.white : teksSekunder,
+      ),
+      selectedColor: maroon,
+      backgroundColor: Colors.white,
+      side: BorderSide(
+        color: aktif ? maroon : garisNetral,
       ),
     );
   }

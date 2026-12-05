@@ -779,4 +779,102 @@ void main() {
       expect(layanan.semua.length, 1);
     });
   });
+
+  // Aturan pencariannya sendiri diuji tanpa widget di filter_laporan_test.dart.
+  // Yang diperiksa di sini hanya sambungannya ke layar: apakah ketikan benar
+  // benar menyaring kartu, apakah angka chip tetap dihitung dari daftar
+  // lengkap, dan apakah dua ukuran layar memakai tata letak berbeda.
+  group('Cari dan saring', () {
+    Laporan berjudul(String id, String lokasi, String status) {
+      return contohLaporan(id: id, lokasi: lokasi, status: status);
+    }
+
+    testWidgets('Kata kunci menyaring kartu, angka chip tetap lengkap',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[
+          berjudul('a', 'Gedung A', statusMenunggu),
+          berjudul('b', 'Perpustakaan Lantai 2', statusDiproses),
+          berjudul('c', 'Gedung G - Ruang Lab', statusSelesai),
+        ],
+      );
+      await bukaLaporanSaya(tester);
+
+      expect(find.byType(Card), findsNWidgets(3));
+      expect(find.text('Semua (3)'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'perpustakaan');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Card), findsOneWidget);
+      expect(find.text('Perpustakaan Lantai 2'), findsOneWidget);
+      expect(find.text('Gedung A'), findsNothing);
+
+      // Inilah yang membedakan chip berangka dari chip biasa: angkanya
+      // dihitung dari daftar lengkap, jadi tetap 3 walaupun layar hanya
+      // menampilkan satu kartu.
+      expect(find.text('Semua (3)'), findsOneWidget);
+      expect(find.text('Menunggu (1)'), findsOneWidget);
+    });
+
+    testWidgets('Kata kunci tanpa hasil membedakan dua sebab daftar kosong',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[berjudul('a', 'Gedung A', statusMenunggu)],
+      );
+      await bukaLaporanSaya(tester);
+
+      await tester.enterText(find.byType(TextField), 'kolam renang');
+      await tester.pumpAndSettle();
+
+      // Ada data, hanya tidak lolos saringan. Pesannya harus berbeda dari
+      // "Belum ada laporan", kalau tidak pengguna mengira datanya hilang.
+      expect(find.text('Tidak ada laporan yang cocok'), findsOneWidget);
+      expect(find.text('Belum ada laporan'), findsNothing);
+    });
+
+    testWidgets('Chip status menyaring tanpa mengubah kata kunci',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[
+          berjudul('a', 'Gedung A', statusMenunggu),
+          berjudul('b', 'Gedung B', statusSelesai),
+        ],
+      );
+      await bukaLaporanSaya(tester);
+
+      await tester.tap(find.text('Selesai (1)'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Card), findsOneWidget);
+      expect(find.text('Gedung B'), findsOneWidget);
+      expect(find.text('Gedung A'), findsNothing);
+    });
+
+    testWidgets('Satu pohon widget, dua tata letak',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[
+          berjudul('a', 'Gedung A', statusMenunggu),
+          berjudul('b', 'Gedung B', statusSelesai),
+        ],
+      );
+      await bukaLaporanSaya(tester);
+
+      // Ponsel 412 px: kartu bertumpuk satu kolom.
+      expect(find.byType(ListView), findsOneWidget);
+      expect(find.byType(GridView), findsNothing);
+
+      // Layar lebar: kartu yang sama disusun dua kolom. Tidak ada widget
+      // kedua yang dibangun khusus untuk ini, hanya ambang lebarnya yang
+      // berbeda (materi Minggu 13 bagian 5).
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GridView), findsOneWidget);
+      expect(find.byType(ListView), findsNothing);
+      expect(find.text('Gedung A'), findsOneWidget);
+      expect(find.text('Gedung B'), findsOneWidget);
+    });
+  });
 }

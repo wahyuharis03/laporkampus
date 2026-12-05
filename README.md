@@ -64,6 +64,10 @@ rancangan collection Firestore. Sumbernya ada di
 | -------------- | -------------- |
 | ![Detail laporan](docs/screenshot-detail-laporan.png) | ![Keadaan kosong](docs/screenshot-keadaan-kosong.png) |
 
+| Laporan Saya di ponsel (412 px) | Pencarian tanpa hasil |
+| ------------------------------- | --------------------- |
+| ![Laporan saya di ponsel](docs/screenshot-laporan-saya-ponsel.png) | ![Pencarian tanpa hasil](docs/screenshot-laporan-tidak-cocok.png) |
+
 Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome pada
 1 Desember 2026, memakai data contoh. Tidak ada data pribadi di dalamnya.
 Tampilan ponsel memakai `NavigationBar` di bawah; pada lebar 600 px ke atas
@@ -76,12 +80,37 @@ menu berpindah menjadi sidebar maroon di kiri.
 | H1   | Login          | Must      | NIM atau email, dua mode Masuk/Daftar, di luar menu navigasi   |
 | H2   | Beranda        | Must      | Sapaan, ringkasan status, tombol aksi utama, laporan terbaru   |
 | H3   | Form Laporan   | Must      | Form 6 kolom dengan validasi; dipakai untuk tambah dan ubah |
-| H4   | Laporan Saya   | Must      | Daftar laporan + filter status, keadaan kosong                 |
+| H4   | Laporan Saya   | Must      | Daftar laporan, pencarian, filter status berangka, tata letak responsif |
 | H5   | Detail Laporan | Should    | Rincian satu laporan, dengan menu Ubah dan Hapus               |
 
 Navigasi utama memakai `NavigationBar` di ponsel dan berubah menjadi  
 `NavigationRail` pada lebar layar ≥ 600 px. Menu yang sama dipakai di kedua  
 ukuran: **Beranda** dan **Laporan Saya**.
+
+## Pencarian dan filter di Laporan Saya
+
+Sejak Minggu 13 halaman ini punya bilah cari dan chip status berangka. Aturan
+penyaringnya tidak ditulis di dalam widget: semuanya ada di
+`lib/utils/filter_laporan.dart` sebagai fungsi murni, lalu dipanggil bilah cari
+dan chip sekaligus. Dengan begitu aturannya hanya ada satu dan bisa diuji tanpa
+membangun antarmuka.
+
+| Hal | Perilaku |
+| --- | -------- |
+| Kolom yang dicari | Lokasi, kategori, deskripsi, dan tanggal |
+| Bentuk tanggal | Dicocokkan dalam dua bentuk: `30 Nov 2026` seperti yang tampil di kartu, dan `2026-11-30` seperti yang tersimpan |
+| Huruf besar-kecil | Diabaikan; spasi di tepi kata kunci dibuang |
+| Angka pada chip | Dihitung dari **daftar lengkap**, bukan hasil saringan, supaya chip tetap bisa dipakai memutuskan status mana yang masih ada isinya |
+| Daftar kosong | Dua pesan berbeda: "Belum ada laporan" bila memang belum ada data, "Tidak ada laporan yang cocok" bila ada data tetapi tidak lolos saringan |
+| Tata letak | Satu pohon widget, dua tata letak. Di atas 860 px kartu disusun dua kolom (`GridView`), di bawahnya satu kolom (`ListView`) |
+| Tinggi kartu | Dipatok `mainAxisExtent: 164`, bukan `childAspectRatio`, supaya tidak meluber saat judul atau deskripsi memanjang |
+
+Penyaringan dikerjakan di Dart, bukan sebagai query Firestore. Alasannya: daftar
+laporan milik satu pengguna masih kecil, sedangkan query akan menambah biaya
+baca setiap kali kata kunci berubah, menuntut composite index, dan Firestore
+tidak punya pencarian "mengandung" untuk teks bebas.
+
+Rincian kasus ujinya ada di [`docs/tabel-uji-minggu-13.md`](docs/tabel-uji-minggu-13.md).
 
 ## Aturan validasi form
 
@@ -134,15 +163,19 @@ lib/
     detail_laporan_page.dart    # H5 Detail Laporan, dengan menu Ubah/Hapus
   theme/
     app_theme.dart              # palet, jarak, dan tema Material 3
+  utils/
+    filter_laporan.dart         # penyaring dan penghitung laporan, fungsi murni
   widgets/
     keadaan_kosong.dart         # komponen keadaan kosong yang dipakai ulang
     label_status.dart           # chip status Menunggu / Diproses / Selesai
     gerak.dart                  # animasi masuk, angka berjalan, kartu angkat
 test/
-  widget_test.dart              # 40 test: akun, login, beranda, form, ubah, hapus
+  widget_test.dart              # 44 widget test: akun, login, beranda, form, cari, CRUD
+  filter_laporan_test.dart      # 16 unit test penyaring, tanpa membangun widget
 docs/
   tabel-uji-login.md            # 9 kasus uji login
   tabel-uji-crud.md             # 11 kasus uji Firestore dan CRUD
+  tabel-uji-minggu-13.md        # 13 kasus uji pencarian, filter, tata letak responsif
 assets/
   gambar/kampus.jpg             # foto gerbang kampus, latar login dan Beranda
   fonts/PlusJakartaSans-*.ttf   # lima bobot huruf antarmuka
@@ -200,7 +233,7 @@ Perintah pendukung:
 
 ```bash
 flutter analyze   # memeriksa masalah kode
-flutter test      # menjalankan 40 test tanpa menghubungi Firebase
+flutter test      # menjalankan 60 test tanpa menghubungi Firebase
 ```
 
 Bila `flutter test` gagal dengan pesan `Invalid WebSocket upgrade request`,
@@ -253,6 +286,7 @@ pakai alamat lain atau hapus akunnya di Firebase Console > Authentication > User
 | ------ | --- |
 | [`docs/tabel-uji-login.md`](docs/tabel-uji-login.md) | Sembilan kasus login: lima wajib dari materi Minggu 9 ditambah sesi bertahan, keluar, dan masuk ulang |
 | [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | Sebelas kasus Firestore dan CRUD: tambah, laporan ganda, ubah, hapus, kepemilikan, aturan keamanan |
+| [`docs/tabel-uji-minggu-13.md`](docs/tabel-uji-minggu-13.md) | Tiga belas kasus pencarian, filter, dan tata letak responsif: cari nama ruang, cari kata di deskripsi, filter status, gabung keduanya, kata kunci tanpa hasil, dua ukuran layar |
 
 Kolom "Hasil nyata" diisi setelah aplikasi dijalankan, apa adanya — termasuk
 bila hasilnya tidak sesuai harapan.
@@ -388,3 +422,4 @@ dengan latar maroon polos karena `FotoKampus` punya `errorBuilder`.
 | 9      | Firebase Authentication: daftar, masuk, keluar, gerbang status login |
 | 10     | Cloud Firestore: koleksi `users`/`ruang`/`laporan`, stream, data master lokasi |
 | 11     | CRUD ubah dan hapus: kepemilikan dokumen, `update()` vs `set()`, aturan keamanan |
+| 13     | Pencarian, filter status berangka, tata letak responsif, unit test penyaring |
