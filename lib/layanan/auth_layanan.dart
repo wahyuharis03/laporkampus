@@ -1,4 +1,15 @@
-import 'package:firebase_auth/firebase_auth.dart';
+/// Kontrak autentikasi LaporKampus.
+///
+/// Sebelumnya berkas ini berisi kelas statis `AuthLayanan` yang memanggil
+/// `FirebaseAuth.instance` langsung. Akibatnya halaman terikat pada Firebase
+/// dan alur masuk/keluar tidak bisa diuji: tidak ada cara mengganti pelaksana
+/// dengan tiruan.
+///
+/// Sekarang bentuknya sama dengan `LayananData`: satu antarmuka, dua
+/// pelaksana (`AuthFirebase` untuk aplikasi sungguhan, `AuthMemori` untuk
+/// pengujian). Halaman hanya mengenal antarmuka ini, sehingga tipe Firebase
+/// tidak lagi muncul di `lib/pages/`.
+library;
 
 /// Akhiran email yang dipakai untuk mengubah NIM menjadi email Firebase.
 ///
@@ -48,41 +59,62 @@ String _tanpaDomain(String teks) {
   return posisi > 0 ? teks.substring(0, posisi) : teks;
 }
 
-/// Pembungkus tipis di atas Firebase Authentication.
+/// Pengguna yang sedang masuk, dalam bentuk yang tidak bergantung Firebase.
 ///
-/// Halaman tidak memanggil FirebaseAuth langsung supaya aturan penamaan
-/// akun hanya ada di satu tempat.
-class AuthLayanan {
-  const AuthLayanan._();
+/// Halaman hanya butuh [uid] untuk menyaring dokumen, dan dua kolom lain
+/// untuk menyusun nama cadangan profil. Dengan kelas kecil ini,
+/// `lib/pages/` tidak perlu mengimpor `firebase_auth` sama sekali.
+class PenggunaAuth {
+  const PenggunaAuth({
+    required this.uid,
+    this.namaTampilan,
+    this.email,
+  });
 
-  static FirebaseAuth get _auth => FirebaseAuth.instance;
+  final String uid;
 
-  /// Stream status login. Dibaca CekStatusLogin lewat StreamBuilder.
-  static Stream<User?> get statusLogin => _auth.authStateChanges();
+  /// Nama pada akun Firebase (`displayName`). Boleh kosong.
+  final String? namaTampilan;
+
+  /// Email Firebase, mis. `23.01.55.0003@laporkampus.app`.
+  final String? email;
+}
+
+/// Kegagalan autentikasi, diterjemahkan dari kode Firebase.
+///
+/// [kode] memakai penamaan Firebase (`wrong-password`,
+/// `email-already-in-use`, dan seterusnya) karena `pesanDariKode` di
+/// `layanan/pesan_galat.dart` sudah memetakan kode itu menjadi kalimat
+/// Indonesia. Yang dihilangkan hanyalah ketergantungan pada tipe
+/// `FirebaseAuthException`, bukan isi kodenya.
+class GalatAuth implements Exception {
+  const GalatAuth(this.kode);
+
+  final String? kode;
+
+  @override
+  String toString() => 'GalatAuth($kode)';
+}
+
+/// Antarmuka autentikasi.
+///
+/// Sengaja memakai [PenggunaAuth], bukan `User` milik Firebase: kalau
+/// halaman menerima `User`, ia ikut bergantung pada paket Firebase dan
+/// pengujian tidak bisa memalsukannya.
+abstract class AuthLayanan {
+  /// Stream status login. Dibaca `CekStatusLogin` lewat StreamBuilder.
+  Stream<PenggunaAuth?> get statusLogin;
 
   /// Pengguna yang sedang masuk, atau null bila belum.
-  static User? get penggunaAktif => _auth.currentUser;
+  PenggunaAuth? get penggunaAktif;
 
-  static Future<void> masuk({
-    required String identitas,
-    required String password,
-  }) async {
-    await _auth.signInWithEmailAndPassword(
-      email: emailDariIdentitas(identitas),
-      password: password,
-    );
-  }
+  /// Masuk dengan NIM atau email. Melempar [GalatAuth] bila gagal.
+  Future<void> masuk({required String identitas, required String password});
 
   /// Mendaftar sekaligus langsung masuk; Firebase menangani keduanya.
-  static Future<void> daftar({
-    required String identitas,
-    required String password,
-  }) async {
-    await _auth.createUserWithEmailAndPassword(
-      email: emailDariIdentitas(identitas),
-      password: password,
-    );
-  }
+  Future<void> daftar({required String identitas, required String password});
 
-  static Future<void> keluar() => _auth.signOut();
+  /// Keluar. Memicu [statusLogin] mengirim null, sehingga `CekStatusLogin`
+  /// mengembalikan pengguna ke halaman masuk.
+  Future<void> keluar();
 }

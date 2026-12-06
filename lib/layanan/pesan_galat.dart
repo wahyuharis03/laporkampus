@@ -1,4 +1,4 @@
-import 'layanan_data.dart';
+import '../domain/aturan_laporan.dart';
 
 /// Menerjemahkan kegagalan operasi data menjadi kalimat yang dipahami
 /// pengguna.

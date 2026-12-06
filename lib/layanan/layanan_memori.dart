@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../data/data_laporan.dart';
+import '../domain/aturan_laporan.dart';
 import 'layanan_data.dart';
 
 /// Pelaksana [LayananData] di memori, khusus untuk widget test.

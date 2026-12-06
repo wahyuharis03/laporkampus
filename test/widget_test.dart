@@ -19,11 +19,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:laporkampus/data/data_laporan.dart';
+import 'package:laporkampus/domain/aturan_laporan.dart';
 import 'package:laporkampus/layanan/auth_layanan.dart';
-import 'package:laporkampus/layanan/layanan_data.dart';
+import 'package:laporkampus/layanan/auth_memori.dart';
 import 'package:laporkampus/layanan/layanan_memori.dart';
 import 'package:laporkampus/layanan/pesan_galat.dart';
 import 'package:laporkampus/main.dart';
+import 'package:laporkampus/pages/cek_status_login.dart';
 import 'package:laporkampus/pages/halaman_konfigurasi.dart';
 import 'package:laporkampus/pages/halaman_utama.dart';
 import 'package:laporkampus/pages/login_page.dart';
@@ -39,6 +41,14 @@ void pakaiLayarPonsel(WidgetTester tester) {
 /// Sumber data tiruan yang dipakai seluruh pengujian.
 late LayananMemori layanan;
 
+/// Sumber autentikasi tiruan.
+///
+/// Dulu tidak ada padanannya sama sekali: `AuthLayanan` lama memanggil
+/// `FirebaseAuth.instance` langsung, sehingga alur masuk dan keluar mustahil
+/// diuji. Sekarang setiap pengujian mendapat sesi kosong yang bisa diisi
+/// sendiri.
+late AuthMemori auth;
+
 /// Membuka aplikasi pada halaman tertentu, tanpa menyentuh Firebase.
 Future<void> bukaAplikasi(WidgetTester tester, Widget halaman) async {
   pakaiLayarPonsel(tester);
@@ -46,6 +56,7 @@ Future<void> bukaAplikasi(WidgetTester tester, Widget halaman) async {
     LaporKampusApp(
       halamanAwal: halaman,
       layanan: layanan,
+      auth: auth,
     ),
   );
   await tester.pumpAndSettle();
@@ -163,6 +174,7 @@ Future<void> isiFormLengkap(
 void main() {
   setUp(() {
     layanan = LayananMemori();
+    auth = AuthMemori();
   });
 
   group('Aturan akun', () {
@@ -327,6 +339,167 @@ void main() {
     });
   });
 
+  group('Sesi dan autentikasi', () {
+    test('Keluar mengosongkan sesi di AuthMemori', () async {
+      final AuthMemori sesi = AuthMemori(
+        penggunaAwal: const PenggunaAuth(uid: 'uji-uid'),
+      );
+      addTearDown(sesi.tutup);
+
+      expect(sesi.penggunaAktif?.uid, 'uji-uid');
+
+      await sesi.keluar();
+
+      expect(sesi.penggunaAktif, isNull);
+    });
+
+    test('Masuk dengan password salah tidak mengubah sesi', () async {
+      final AuthMemori sesi = AuthMemori(
+        akun: <String, String>{'23.01.55.0003': 'rahasia'},
+      );
+      addTearDown(sesi.tutup);
+
+      await expectLater(
+        () => sesi.masuk(identitas: '23.01.55.0003', password: 'salah'),
+        throwsA(isA<GalatAuth>()),
+      );
+      expect(sesi.penggunaAktif, isNull);
+      expect(sesi.percobaanMasuk, 1);
+    });
+
+    test('NIM dan email menuju akun yang sama', () async {
+      final AuthMemori sesi = AuthMemori(
+        akun: <String, String>{'23.01.55.0003': 'rahasia'},
+      );
+      addTearDown(sesi.tutup);
+
+      await sesi.masuk(identitas: '23.01.55.0003', password: 'rahasia');
+      final String? uidLewatNim = sesi.penggunaAktif?.uid;
+      await sesi.keluar();
+
+      await sesi.masuk(
+        identitas: '23.01.55.0003@laporkampus.app',
+        password: 'rahasia',
+      );
+
+      // Keduanya harus bertemu di akun yang sama, bukan membuat dua sesi.
+      expect(uidLewatNim, '23.01.55.0003@laporkampus.app');
+      expect(sesi.penggunaAktif?.uid, uidLewatNim);
+    });
+
+    testWidgets('Gerbang menampilkan halaman login saat belum masuk',
+        (WidgetTester tester) async {
+      await bukaAplikasi(tester, const CekStatusLogin());
+
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.byType(HalamanUtama), findsNothing);
+    });
+
+    testWidgets('Gerbang langsung membuka Beranda saat sesi masih ada',
+        (WidgetTester tester) async {
+      auth = AuthMemori(
+        penggunaAwal: const PenggunaAuth(uid: 'uji-uid'),
+      );
+      addTearDown(auth.tutup);
+
+      await bukaAplikasi(tester, const CekStatusLogin());
+
+      expect(find.byType(HalamanUtama), findsOneWidget);
+      expect(find.byType(LoginPage), findsNothing);
+    });
+
+    testWidgets('Tombol Keluar mengembalikan pengguna ke halaman login',
+        (WidgetTester tester) async {
+      auth = AuthMemori(
+        penggunaAwal: const PenggunaAuth(uid: 'uji-uid'),
+      );
+      addTearDown(auth.tutup);
+
+      await bukaAplikasi(tester, const CekStatusLogin());
+      expect(find.byType(HalamanUtama), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Keluar'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(auth.penggunaAktif, isNull);
+    });
+
+    testWidgets('Masuk dengan identitas terdaftar membuka Beranda',
+        (WidgetTester tester) async {
+      auth = AuthMemori(
+        akun: <String, String>{'23.01.55.0003': 'rahasia'},
+      );
+      addTearDown(auth.tutup);
+
+      await bukaAplikasi(tester, const CekStatusLogin());
+      expect(find.byType(LoginPage), findsOneWidget);
+
+      await isiLogin(
+        tester,
+        identitas: '23.01.55.0003',
+        password: 'rahasia',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HalamanUtama), findsOneWidget);
+      expect(auth.penggunaAktif?.uid, '23.01.55.0003@laporkampus.app');
+    });
+
+    testWidgets('Password salah menampilkan pesan dan tetap di halaman login',
+        (WidgetTester tester) async {
+      auth = AuthMemori(
+        akun: <String, String>{'23.01.55.0003': 'rahasia'},
+      );
+      addTearDown(auth.tutup);
+
+      await bukaAplikasi(tester, const CekStatusLogin());
+
+      await isiLogin(
+        tester,
+        identitas: '23.01.55.0003',
+        password: 'salahsekali',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Email atau password salah'), findsOneWidget);
+      expect(find.byType(HalamanUtama), findsNothing);
+    });
+
+    testWidgets('Mendaftar akun baru langsung membuka Beranda',
+        (WidgetTester tester) async {
+      // Nama awal dikosongkan supaya pendaftaran benar-benar menulis profil.
+      // Dengan nama bawaan yang sudah terisi, halaman login menganggap
+      // profil sudah ada dan tidak menulis apa pun — perilaku yang benar,
+      // tetapi membuat pengujian ini tidak membuktikan apa-apa.
+      layanan = LayananMemori(namaPengguna: '');
+
+      await bukaAplikasi(tester, const CekStatusLogin());
+
+      await tester.tap(find.text('Belum punya akun? Daftar'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Contoh: Wahyu Hari Santosa'),
+        'Wahyu Hari Santosa',
+      );
+      await isiLogin(
+        tester,
+        identitas: '23.01.55.0003',
+        password: 'rahasia',
+        ulangi: 'rahasia',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HalamanUtama), findsOneWidget);
+      // Nama lengkap dari form ikut tersimpan sebagai profil.
+      expect(
+        await layanan.ambilNamaPengguna('23.01.55.0003@laporkampus.app'),
+        'Wahyu Hari Santosa',
+      );
+    });
+  });
+
   group('Aturan bisnis ubah dan hapus', () {
     test('Bukan pemilik ditolak', () {
       expect(
@@ -446,6 +619,7 @@ void main() {
         LaporKampusApp(
           halamanAwal: const HalamanUtama(uid: 'uji-uid'),
           layanan: layanan,
+          auth: auth,
         ),
       );
       await tester.pumpAndSettle();

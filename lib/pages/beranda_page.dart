@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../data/data_laporan.dart';
-import '../layanan/auth_layanan.dart';
 import '../layanan/layanan_data.dart';
 import '../layanan/lingkup_data.dart';
 import '../layanan/pesan_galat.dart';
@@ -104,7 +103,7 @@ class _BerandaPageState extends State<BerandaPage> {
           IconButton(
             tooltip: 'Keluar',
             icon: const Icon(Icons.logout, size: 20),
-            onPressed: () => AuthLayanan.keluar(),
+            onPressed: () => LingkupData.of(context).auth.keluar(),
           ),
           const Padding(
             padding: EdgeInsets.only(right: 20),
@@ -1006,12 +1005,21 @@ class _Sapuan extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            sapaan,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                          // Flexible + elipsis: chip ini mengikuti panjang
+                          // nama, dan nama mahasiswa bisa sangat panjang.
+                          // Tanpa batas, teksnya meluber keluar pil pada
+                          // layar sempit. Untuk nama pendek tampilannya
+                          // sama sekali tidak berubah.
+                          Flexible(
+                            child: Text(
+                              sapaan,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],

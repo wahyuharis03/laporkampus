@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../data/data_laporan.dart';
+import '../domain/aturan_laporan.dart';
 import 'layanan_data.dart';
 
 /// Pelaksana [LayananData] di atas Cloud Firestore.

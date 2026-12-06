@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
@@ -116,7 +115,9 @@ class _LoginPageState extends State<LoginPage> {
 
     // Diambil sebelum await: setelah akun terbentuk, CekStatusLogin bisa
     // langsung mengganti halaman sehingga context di sini tidak terpasang.
-    final LayananData layanan = LingkupData.of(context).layanan;
+    final LingkupData lingkup = LingkupData.of(context);
+    final LayananData layanan = lingkup.layanan;
+    final AuthLayanan auth = lingkup.auth;
     final String namaBaru = _nama.text.trim();
     final String identitasDiketik = _identitas.text.trim();
 
@@ -128,7 +129,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _sedangProses = true);
     try {
       if (_modeDaftar) {
-        await AuthLayanan.daftar(
+        await auth.daftar(
           identitas: _identitas.text,
           password: _password.text,
         );
@@ -137,12 +138,12 @@ class _LoginPageState extends State<LoginPage> {
         // hanya mengizinkan pemiliknya menulis, dan saat ini pengguna
         // sudah masuk, jadi uid-nya tersedia.
         //
-        // Kegagalan di sini sengaja TIDAK ikut ditangkap blok FirebaseAuth
+        // Kegagalan di sini sengaja TIDAK ikut ditangkap blok GalatAuth
         // di bawah. Akunnya sudah jadi dan pengguna sudah masuk; yang gagal
         // hanya penyimpanan nama. Kalau digabung, pesannya berbunyi seolah
         // pendaftaran gagal padahal akunnya ada — lalu percobaan ulang
         // ditolak dengan email-already-in-use dan pengguna bingung.
-        final User? baru = AuthLayanan.penggunaAktif;
+        final PenggunaAuth? baru = auth.penggunaAktif;
         if (baru != null) {
           try {
             await layanan.simpanNamaPengguna(uid: baru.uid, nama: namaBaru);
@@ -159,7 +160,7 @@ class _LoginPageState extends State<LoginPage> {
           }
         }
       } else {
-        await AuthLayanan.masuk(
+        await auth.masuk(
           identitas: identitasDiketik,
           password: _password.text,
         );
@@ -167,14 +168,14 @@ class _LoginPageState extends State<LoginPage> {
         // Materi Minggu 10 menyebut "keluar lalu masuk kembali" sebagai cara
         // membuat dokumen users. Itu hanya benar bila halaman masuk ikut
         // menyiapkannya — di sinilah tempatnya.
-        await _siapkanProfil(layanan, pesan, identitasDiketik);
+        await _siapkanProfil(layanan, auth, pesan, identitasDiketik);
       }
       // Tidak ada Navigator di sini: CekStatusLogin yang memindahkan halaman.
-    } on FirebaseAuthException catch (e) {
+    } on GalatAuth catch (e) {
       if (!mounted) return;
       setState(() {
-        _pesanGalat = pesanDariKode(e.code);
-        _kodeGalat = e.code;
+        _pesanGalat = pesanDariKode(e.kode);
+        _kodeGalat = e.kode;
       });
     } finally {
       if (mounted) {
@@ -191,10 +192,11 @@ class _LoginPageState extends State<LoginPage> {
   /// dokumen diperiksa lebih dulu, bukan langsung ditulis.
   Future<void> _siapkanProfil(
     LayananData layanan,
+    AuthLayanan auth,
     ScaffoldMessengerState pesan,
     String identitas,
   ) async {
-    final User? pengguna = AuthLayanan.penggunaAktif;
+    final PenggunaAuth? pengguna = auth.penggunaAktif;
     if (pengguna == null) return;
 
     try {
@@ -204,7 +206,7 @@ class _LoginPageState extends State<LoginPage> {
       await layanan.simpanNamaPengguna(
         uid: pengguna.uid,
         nama: namaCadanganProfil(
-          namaTampilan: pengguna.displayName,
+          namaTampilan: pengguna.namaTampilan,
           identitas: identitas,
           email: pengguna.email,
         ),

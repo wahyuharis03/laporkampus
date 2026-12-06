@@ -3,6 +3,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
+import 'layanan/auth_firebase.dart';
+import 'layanan/auth_layanan.dart';
 import 'layanan/layanan_data.dart';
 import 'layanan/layanan_firestore.dart';
 import 'layanan/lingkup_data.dart';
@@ -74,6 +76,7 @@ class LaporKampusApp extends StatelessWidget {
     super.key,
     this.halamanAwal,
     this.layanan,
+    this.auth,
   });
 
   /// Halaman pertama aplikasi.
@@ -90,17 +93,24 @@ class LaporKampusApp extends StatelessWidget {
   /// boleh kosong pada aplikasi sungguhan.
   final LayananData? layanan;
 
+  /// Sumber autentikasi. Bawaannya Firebase; test mengisi `AuthMemori`.
+  ///
+  /// Sama seperti [layanan]: `AuthFirebase` tidak menyentuh Firebase saat
+  /// dibuat, baru ketika metodenya dipanggil.
+  final AuthLayanan? auth;
+
   @override
   Widget build(BuildContext context) {
     // LingkupData membungkus MaterialApp, bukan mengisi `home`. Kalau
     // diletakkan di dalam home, halaman hasil Navigator.push tidak bisa
     // membacanya karena berada di rute lain.
     //
-    // Yang dibagikan di sini hanya sumber data. UID tidak ikut karena baru
-    // diketahui setelah login; nilainya diteruskan lewat konstruktor
-    // (HalamanUtama -> Beranda/Laporan Saya -> Form/Detail).
+    // Yang dibagikan di sini hanya sumber data dan autentikasi. UID tidak
+    // ikut karena baru diketahui setelah login; nilainya diteruskan lewat
+    // konstruktor (HalamanUtama -> Beranda/Laporan Saya -> Form/Detail).
     return LingkupData(
       layanan: layanan ?? const LayananFirestore(),
+      auth: auth ?? const AuthFirebase(),
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'LaporKampus',

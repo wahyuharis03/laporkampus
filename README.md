@@ -147,12 +147,16 @@ lib/
   data/
     data_laporan.dart           # model Laporan dan Ruang, pemetaan Firestore
   layanan/
-    auth_layanan.dart           # pembungkus Firebase Auth, aturan NIM jadi email
-    layanan_data.dart           # antarmuka sumber data + aturan ubah/hapus
+    auth_layanan.dart           # antarmuka autentikasi + aturan NIM jadi email
+    auth_firebase.dart          # pelaksana Firebase Auth (dipakai aplikasi)
+    auth_memori.dart            # tiruan autentikasi untuk widget test
+    layanan_data.dart           # antarmuka sumber data (kontrak saja)
     layanan_firestore.dart      # pelaksana Firestore (dipakai aplikasi)
     layanan_memori.dart         # tiruan untuk widget test, tanpa jaringan
-    lingkup_data.dart           # membagikan sumber data ke seluruh halaman
+    lingkup_data.dart           # membagikan sumber data + autentikasi ke halaman
     pesan_galat.dart            # kode kesalahan Firebase jadi kalimat pengguna
+  domain/
+    aturan_laporan.dart         # aturan bisnis: kepemilikan dan laporan ganda
   pages/
     cek_status_login.dart       # gerbang status login (StreamBuilder)
     login_page.dart             # H1 Login, dua mode: Masuk dan Daftar
@@ -171,7 +175,7 @@ lib/
     label_status.dart           # chip status Menunggu / Diproses / Selesai
     gerak.dart                  # animasi masuk, angka berjalan, kartu angkat
 test/
-  widget_test.dart              # 44 widget test: akun, login, beranda, form, cari, CRUD
+  widget_test.dart              # 53 widget test: akun, sesi, login, beranda, form, cari, CRUD
   filter_laporan_test.dart      # 16 unit test penyaring, tanpa membangun widget
 docs/
   tabel-uji-login.md            # 9 kasus uji login
@@ -236,7 +240,7 @@ Perintah pendukung:
 
 ```bash
 flutter analyze   # memeriksa masalah kode
-flutter test      # menjalankan 60 test tanpa menghubungi Firebase
+flutter test      # menjalankan 69 test tanpa menghubungi Firebase
 ```
 
 Bila `flutter test` gagal dengan pesan `Invalid WebSocket upgrade request`,
@@ -318,13 +322,50 @@ keduanya: bila pengguna mengetik email, dipakai apa adanya.
 
 Sesi dikelola Firebase, jadi tetap bertahan setelah halaman di-refresh.
 Perpindahan halaman tidak memakai `Navigator`: `CekStatusLogin` mendengarkan
-`authStateChanges()` dan memilih halaman yang sesuai. Inilah sebabnya setelah
+`statusLogin` dan memilih halaman yang sesuai. Inilah sebabnya setelah
 login berhasil halaman berganti sendiri, dan setelah menekan Keluar pengguna
 kembali ke halaman masuk.
 
 Pesan kesalahan sengaja tidak membocorkan apakah sebuah email terdaftar.
 Kode `invalid-credential`, `wrong-password`, dan `user-not-found` semuanya
 ditampilkan sebagai "Email atau password salah".
+
+### Autentikasi sebagai antarmuka, bukan kelas statis
+
+Sejak celah autentikasi ditutup, `auth_layanan.dart` berisi **kontrak**
+(`abstract class AuthLayanan`) dengan dua pelaksana:
+
+| Berkas | Peran |
+| --- | --- |
+| `auth_layanan.dart` | Antarmuka, `PenggunaAuth`, `GalatAuth`, aturan NIM jadi email |
+| `auth_firebase.dart` | Pelaksana sungguhan di atas Firebase Auth |
+| `auth_memori.dart` | Tiruan untuk widget test, tanpa jaringan |
+
+Alasannya bukan kerapian semata. Sebelumnya `AuthLayanan` adalah kelas
+statis yang memanggil `FirebaseAuth.instance` langsung, sehingga **alur
+masuk dan keluar tidak mungkin diuji** — tidak ada cara menggantinya dengan
+tiruan. Sekarang `LingkupData` membagikan `auth` bersama `layanan`, dan
+pengujian dapat memulai sesi kosong, memeriksa bahwa tombol Keluar benar-benar
+mengosongkan sesi, dan memunculkan kegagalan login tanpa akun sungguhan.
+
+Dua tipe Firebase sengaja tidak dibiarkan bocor ke halaman:
+
+- `User` diganti `PenggunaAuth` (berisi `uid`, `namaTampilan`, `email`), supaya
+  `lib/pages/` tidak perlu mengimpor `firebase_auth`.
+- `FirebaseAuthException` ditangkap di `auth_firebase.dart` lalu diubah
+  menjadi `GalatAuth(kode)`. Kodenya tetap sama, jadi `pesanDariKode` tidak
+  berubah.
+
+Hasilnya bisa diperiksa sendiri:
+
+```bash
+grep -rn "firebase_auth\|cloud_firestore" lib/pages/   # harus kosong
+```
+
+Aturan bisnis juga dipindah keluar dari berkas kontrak. `pastikanBolehDiubah`
+dan `pastikanTidakDuplikat` sekarang tinggal di `lib/domain/aturan_laporan.dart`,
+terpisah dari `abstract class LayananData` yang hanya berisi daftar method.
+
 
 ## Bila login atau daftar gagal
 
