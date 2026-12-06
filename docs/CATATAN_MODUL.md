@@ -52,7 +52,7 @@ langsung di dalam `initState` atau `build`.
 pelaksana Firestore, dan tiruan memori.
 
 **Alasan:** contoh modul menghubungi jaringan saat widget test berjalan,
-sehingga test gagal atau menggantung. Dengan tiruan, 69 test berjalan tanpa
+sehingga test gagal atau menggantung. Dengan tiruan, 70 test berjalan tanpa
 Firebase sama sekali. Pola ini juga yang membuat halaman bisa diperiksa
 dengan `grep`:
 

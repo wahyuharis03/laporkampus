@@ -1012,6 +1012,34 @@ void main() {
       expect(find.text('Belum ada laporan'), findsNothing);
     });
 
+    testWidgets('Kata kunci awal menyaring sejak tampil pertama',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[
+          berjudul('a', 'Gedung A', statusMenunggu),
+          berjudul('b', 'Perpustakaan Lantai 2', statusMenunggu),
+        ],
+      );
+
+      await bukaAplikasi(
+        tester,
+        const HalamanUtama(
+          uid: 'uji-uid',
+          indeksAwal: 1,
+          kataKunciAwal: 'perpustakaan',
+        ),
+      );
+
+      // Hanya satu kartu yang lolos, dan kolom cari sudah terisi.
+      expect(find.byType(Card), findsOneWidget);
+      expect(find.text('Perpustakaan Lantai 2'), findsOneWidget);
+      expect(find.text('Gedung A'), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        'perpustakaan',
+      );
+    });
+
     testWidgets('Chip status menyaring tanpa mengubah kata kunci',
         (WidgetTester tester) async {
       layanan = LayananMemori(

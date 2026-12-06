@@ -21,10 +21,35 @@ Status: `selesai` · `berjalan` · `tertunda`
 | 9 | Firebase Authentication | selesai | Daftar, masuk, keluar, gerbang sesi |
 | 10 | Cloud Firestore | selesai | Tiga koleksi, stream, data master |
 | 11 | CRUD ubah/hapus | selesai | Kepemilikan, field audit, Security Rules |
-| 13 | Pencarian, filter, responsif | selesai | Saring 4 kolom, chip berangka, 69 test |
+| 13 | Pencarian, filter, responsif | selesai | Saring 4 kolom, chip berangka, 70 test |
 | — | Publikasi dan perapian | selesai | `web.app`, autentikasi dapat diuji |
 
 ---
+
+## 2026-12-06 — Tangkapan layar ponsel, seluruh gambar disegarkan
+
+**Status:** selesai
+
+Repository hanya punya satu tangkapan layar ponsel (Laporan Saya), sedangkan
+tujuh sisanya 1440 × 900. Ditambah tujuh versi 412 × 900 dengan akhiran
+`-ponsel`, dan **seluruh** gambar layar lebar ikut dipotret ulang.
+
+Alasannya bukan kerapian: gambar lama masih menampilkan tombol Keluar di dasar
+sidebar, yang sudah dipindah ke AppBar pada commit `c452890`. Membiarkannya
+berarti README memperlihatkan antarmuka yang tidak ada lagi.
+
+Perubahan kecil yang diperlukan agar keadaan tertentu bisa dipotret:
+
+- `LaporanSayaPage.kataKunciAwal` dan `HalamanUtama.kataKunciAwal`, mengikuti
+  pola `indeksAwal` yang sudah ada. Keadaan "pencarian tanpa hasil" hanya
+  muncul setelah pengguna mengetik, jadi tanpa parameter ini tidak bisa
+  ditangkap. Satu widget test baru menjaga perilakunya.
+
+Harness pratinjau membaca mode dari URL (`?mode=`), bukan `dart-define`,
+sehingga tujuh halaman bisa dipotret dari satu build. Berkasnya sementara dan
+tidak ikut di-commit.
+
+70 test (dari 69).
 
 ## 2026-12-06 — Autentikasi menjadi antarmuka yang dapat diuji
 

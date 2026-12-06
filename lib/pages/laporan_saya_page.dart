@@ -25,9 +25,21 @@ import 'form_laporan_page.dart';
 /// sedangkan angka pada chip dihitung dari daftar lengkap supaya tidak
 /// berubah saat pengguna memfilter.
 class LaporanSayaPage extends StatefulWidget {
-  const LaporanSayaPage({super.key, required this.uid});
+  const LaporanSayaPage({
+    super.key,
+    required this.uid,
+    this.kataKunciAwal = '',
+  });
 
   final String uid;
+
+  /// Kata kunci yang sudah terisi saat halaman pertama tampil.
+  ///
+  /// Bawaannya kosong, sehingga pemakaian normal tidak berubah. Dipakai
+  /// pratinjau untuk memotret keadaan "pencarian tanpa hasil" — keadaan itu
+  /// hanya muncul setelah pengguna mengetik, jadi tanpa parameter ini tidak
+  /// bisa ditangkap tanpa meniru ketikan.
+  final String kataKunciAwal;
 
   @override
   State<LaporanSayaPage> createState() => _LaporanSayaPageState();
@@ -54,6 +66,16 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
   String _kataKunci = '';
   final TextEditingController _kendaliCari = TextEditingController();
   Stream<List<Laporan>>? _stream;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Dirapikan dengan fungsi yang sama seperti ketikan pengguna, supaya
+    // "  Kolam  " dan "kolam" menyaring dengan cara yang persis sama.
+    _kataKunci = rapikanKataKunci(widget.kataKunciAwal);
+    _kendaliCari.text = widget.kataKunciAwal.trim();
+  }
 
   @override
   void didChangeDependencies() {

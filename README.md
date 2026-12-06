@@ -71,6 +71,8 @@ kebutuhan mana dibuktikan oleh test yang mana.
 
 ## Tangkapan layar
 
+### Layar lebar (1440 × 900)
+
 | Halaman Login | Halaman Beranda |
 | ------------- | --------------- |
 | ![Halaman login](docs/screenshot-login.png) | ![Halaman beranda](docs/screenshot-beranda.png) |
@@ -83,14 +85,35 @@ kebutuhan mana dibuktikan oleh test yang mana.
 | -------------- | -------------- |
 | ![Detail laporan](docs/screenshot-detail-laporan.png) | ![Keadaan kosong](docs/screenshot-keadaan-kosong.png) |
 
-| Laporan Saya di ponsel (412 px) | Pencarian tanpa hasil |
-| ------------------------------- | --------------------- |
-| ![Laporan saya di ponsel](docs/screenshot-laporan-saya-ponsel.png) | ![Pencarian tanpa hasil](docs/screenshot-laporan-tidak-cocok.png) |
+| Pencarian tanpa hasil |
+| --------------------- |
+| ![Pencarian tanpa hasil](docs/screenshot-laporan-tidak-cocok.png) |
+
+### Ponsel (412 × 900)
+
+| Halaman Login | Halaman Beranda |
+| ------------- | --------------- |
+| ![Login ponsel](docs/screenshot-login-ponsel.png) | ![Beranda ponsel](docs/screenshot-beranda-ponsel.png) |
+
+| Form Laporan | Laporan Saya |
+| ------------ | ------------ |
+| ![Form ponsel](docs/screenshot-form-laporan-ponsel.png) | ![Laporan saya ponsel](docs/screenshot-laporan-saya-ponsel.png) |
+
+| Detail Laporan | Keadaan kosong |
+| -------------- | -------------- |
+| ![Detail ponsel](docs/screenshot-detail-laporan-ponsel.png) | ![Keadaan kosong ponsel](docs/screenshot-keadaan-kosong-ponsel.png) |
+
+| Pencarian tanpa hasil |
+| --------------------- |
+| ![Pencarian tanpa hasil ponsel](docs/screenshot-laporan-tidak-cocok-ponsel.png) |
 
 Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome pada
-1–5 Desember 2026, memakai data contoh. Tidak ada data pribadi di dalamnya.
+6 Desember 2026, memakai data contoh. Tidak ada data pribadi di dalamnya.
+Berkas berakhiran `-ponsel` adalah versi 412 × 900; sisanya 1440 × 900.
+
 Tampilan ponsel memakai `NavigationBar` di bawah; pada lebar 600 px ke atas
-menu berpindah menjadi sidebar maroon di kiri.
+menu berpindah menjadi sidebar maroon di kiri, dan tombol Keluar pindah ke
+AppBar di kiri logo profil.
 
 ## Halaman dan navigasi
 
@@ -193,7 +216,7 @@ lib/
     label_status.dart           # chip status Menunggu / Diproses / Selesai
     gerak.dart                  # animasi masuk, angka berjalan, kartu angkat
 test/
-  widget_test.dart              # 53 test: 36 widget + 17 unit (akun, sesi, login, form, cari, CRUD)
+  widget_test.dart              # 54 test: 37 widget + 17 unit (akun, sesi, login, form, cari, CRUD)
   filter_laporan_test.dart      # 16 unit test penyaring, tanpa membangun widget
 docs/
   PLAN.md                       # spesifikasi, aturan bisnis, arsitektur, milestone
@@ -267,7 +290,7 @@ Perintah pendukung:
 
 ```bash
 flutter analyze   # memeriksa masalah kode
-flutter test      # menjalankan 69 test tanpa menghubungi Firebase
+flutter test      # menjalankan 70 test tanpa menghubungi Firebase
 ```
 
 Bila `flutter test` gagal dengan pesan `Invalid WebSocket upgrade request`,

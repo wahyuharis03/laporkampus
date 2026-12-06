@@ -21,7 +21,12 @@ import 'laporan_saya_page.dart';
 /// Dengan meneruskan UID sebagai parameter, semua halaman mendapat nilai
 /// yang sama tanpa bergantung pada posisi widget di pohon.
 class HalamanUtama extends StatefulWidget {
-  const HalamanUtama({super.key, required this.uid, this.indeksAwal = 0});
+  const HalamanUtama({
+    super.key,
+    required this.uid,
+    this.indeksAwal = 0,
+    this.kataKunciAwal = '',
+  });
 
   final String uid;
 
@@ -29,6 +34,10 @@ class HalamanUtama extends StatefulWidget {
   /// Dipakai pratinjau untuk membuka Laporan Saya langsung tanpa menekan
   /// menu lebih dulu.
   final int indeksAwal;
+
+  /// Kata kunci awal untuk Laporan Saya. Diteruskan apa adanya; lihat
+  /// [LaporanSayaPage.kataKunciAwal]. Dipakai pratinjau bersama [indeksAwal].
+  final String kataKunciAwal;
 
   @override
   State<HalamanUtama> createState() => _HalamanUtamaState();
@@ -59,7 +68,7 @@ class _HalamanUtamaState extends State<HalamanUtama> {
     final String uid = widget.uid;
     final List<Widget> halaman = <Widget>[
       BerandaPage(uid: uid),
-      LaporanSayaPage(uid: uid),
+      LaporanSayaPage(uid: uid, kataKunciAwal: widget.kataKunciAwal),
     ];
 
     if (layarLebar) {
