@@ -26,6 +26,23 @@ Status: `selesai` · `berjalan` · `tertunda`
 
 ---
 
+## 2026-12-06 — Gambar ponsel diperkecil dan disusun berjajar
+
+**Status:** selesai
+
+Gambar ponsel 412 × 900 terasa terlalu besar saat README dibuka dari ponsel:
+satu gambar memakan lebar penuh, dan berkasnya 60–100 KB.
+
+- Ukuran disamakan dengan acuan: **390 × 852**, rasio asli dipertahankan
+- Disimpan sebagai palet 256 warna **dengan dithering**; tanpa dithering
+  gradien maroon menjadi bergaris-garis. Hasil: 21–52 KB per berkas
+- README memakai tabel empat kolom dengan `width="150"`, jadi ketujuh gambar
+  tampil berjajar seperti galeri, bukan satu per baris
+- Gambar layar lebar ikut dioptimalkan tanpa mengubah piksel: 812 → 762 KB
+
+Catatan: 412 px tetap dipakai sebagai lebar pengujian tata letak (lihat
+`tabel-uji-minggu-13.md`); yang berubah hanya ukuran berkas gambarnya.
+
 ## 2026-12-06 — Tangkapan layar ponsel, seluruh gambar disegarkan
 
 **Status:** selesai

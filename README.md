@@ -89,27 +89,23 @@ kebutuhan mana dibuktikan oleh test yang mana.
 | --------------------- |
 | ![Pencarian tanpa hasil](docs/screenshot-laporan-tidak-cocok.png) |
 
-### Ponsel (412 × 900)
+### Ponsel (390 × 852)
 
-| Halaman Login | Halaman Beranda |
-| ------------- | --------------- |
-| ![Login ponsel](docs/screenshot-login-ponsel.png) | ![Beranda ponsel](docs/screenshot-beranda-ponsel.png) |
+Ditampilkan kecil berjajar seperti galeri, bukan satu gambar penuh per baris,
+supaya halaman ini tetap enak dibaca dari ponsel.
 
-| Form Laporan | Laporan Saya |
-| ------------ | ------------ |
-| ![Form ponsel](docs/screenshot-form-laporan-ponsel.png) | ![Laporan saya ponsel](docs/screenshot-laporan-saya-ponsel.png) |
+| Login | Beranda | Form Laporan | Laporan Saya |
+| :---: | :-----: | :----------: | :----------: |
+| <img src="docs/screenshot-login-ponsel.png" width="150" alt="Login di ponsel"> | <img src="docs/screenshot-beranda-ponsel.png" width="150" alt="Beranda di ponsel"> | <img src="docs/screenshot-form-laporan-ponsel.png" width="150" alt="Form Laporan di ponsel"> | <img src="docs/screenshot-laporan-saya-ponsel.png" width="150" alt="Laporan Saya di ponsel"> |
 
-| Detail Laporan | Keadaan kosong |
-| -------------- | -------------- |
-| ![Detail ponsel](docs/screenshot-detail-laporan-ponsel.png) | ![Keadaan kosong ponsel](docs/screenshot-keadaan-kosong-ponsel.png) |
-
-| Pencarian tanpa hasil |
-| --------------------- |
-| ![Pencarian tanpa hasil ponsel](docs/screenshot-laporan-tidak-cocok-ponsel.png) |
+| Detail Laporan | Keadaan kosong | Pencarian tanpa hasil | |
+| :------------: | :------------: | :-------------------: | :---: |
+| <img src="docs/screenshot-detail-laporan-ponsel.png" width="150" alt="Detail Laporan di ponsel"> | <img src="docs/screenshot-keadaan-kosong-ponsel.png" width="150" alt="Keadaan kosong di ponsel"> | <img src="docs/screenshot-laporan-tidak-cocok-ponsel.png" width="150" alt="Pencarian tanpa hasil di ponsel"> | |
 
 Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome pada
 6 Desember 2026, memakai data contoh. Tidak ada data pribadi di dalamnya.
-Berkas berakhiran `-ponsel` adalah versi 412 × 900; sisanya 1440 × 900.
+Berkas berakhiran `-ponsel` berukuran 390 × 852 (sekitar 20–50 KB per berkas);
+sisanya 1440 × 900.
 
 Tampilan ponsel memakai `NavigationBar` di bawah; pada lebar 600 px ke atas
 menu berpindah menjadi sidebar maroon di kiri, dan tombol Keluar pindah ke
