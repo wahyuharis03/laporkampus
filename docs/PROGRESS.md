@@ -1,0 +1,150 @@
+# Catatan Kemajuan — LaporKampus
+
+Log kemajuan per tugas, **ditulis menurun** (terbaru di atas). Berkas ini
+hanya ditambah, tidak pernah ditulis ulang: entri lama dibiarkan apa adanya
+walau kemudian ternyata salah, dan koreksinya ditulis sebagai entri baru.
+Dengan begitu jejak keputusan tetap terbaca.
+
+Status: `selesai` · `berjalan` · `tertunda`
+
+---
+
+## Ringkasan per milestone
+
+| Pekan | Fokus | Status | Luaran utama |
+| ----- | ----- | ------ | ------------ |
+| 1–2 | Masalah, persona, user story | selesai | Problem statement, 5 user story, MoSCoW |
+| 3–4 | Alur, sitemap, wireframe | selesai | 5 halaman, navigasi, style guide mini |
+| 5–6 | Kerangka aplikasi | selesai | Repo, README, tema, data simulasi |
+| 7 | Form dan validasi | selesai | Enam kolom, pesan per kolom, SnackBar |
+| 8 | UTS | selesai | Proposal, PDF, video 6 menit |
+| 9 | Firebase Authentication | selesai | Daftar, masuk, keluar, gerbang sesi |
+| 10 | Cloud Firestore | selesai | Tiga koleksi, stream, data master |
+| 11 | CRUD ubah/hapus | selesai | Kepemilikan, field audit, Security Rules |
+| 13 | Pencarian, filter, responsif | selesai | Saring 4 kolom, chip berangka, 69 test |
+| — | Publikasi dan perapian | selesai | `web.app`, autentikasi dapat diuji |
+
+---
+
+## 2026-12-06 — Autentikasi menjadi antarmuka yang dapat diuji
+
+**Status:** selesai · commit `e99d919`
+
+Temuan saat membandingkan struktur dengan repository teman: halaman ternyata
+sudah tidak menyentuh Firestore sejak Minggu 10. Yang masih bocor adalah
+autentikasi — `AuthLayanan` berupa kelas statis yang memanggil
+`FirebaseAuth.instance` langsung, sehingga alur masuk dan keluar tidak mungkin
+diuji.
+
+- `auth_layanan.dart` → kontrak saja, ditambah `PenggunaAuth` dan `GalatAuth`
+- `auth_firebase.dart` dan `auth_memori.dart` sebagai dua pelaksana
+- `LingkupData` membagikan `auth` bersama `layanan`
+- `lib/domain/aturan_laporan.dart`: aturan bisnis keluar dari berkas kontrak
+- 69 test (dari 60); sembilan test baru untuk sesi dan login
+- Tampilan dibuktikan tidak berubah: 0 dari 1.296.000 piksel berbeda
+
+## 2026-12-06 — Latar abstrak, tombol Keluar pindah, login ponsel
+
+**Status:** selesai · commit `c452890`
+
+- Panel kiri login: foto gedung → latar abstrak `CustomPaint`
+- Tombol Keluar: dari dasar sidebar → AppBar, di kiri logo profil
+- Kepala Beranda: foto dihapus, gradien maroon polos
+- Login ponsel: pita maroon + kartu putih yang menimpa pitanya
+- Nama universitas ditulis sebagai teks (dulu hanya terbaca dari foto)
+
+## 2026-12-05 — Publikasi ke Firebase Hosting
+
+**Status:** selesai · commit `8d3cd46`
+
+- `firebase.json`: `public: build/web`, rewrite SPA, `*.symbols` dikecualikan
+- Header `no-cache` untuk `/` **dan** `/index.html` — aturan pada `/index.html`
+  saja tidak terpakai, karena Firebase mencocokkan jalur yang diminta
+- Metadata halaman keluar dari bawaan template (judul, deskripsi, Open Graph)
+- Situs hidup di <https://laporkampus-af3b5.web.app>
+- Ditemukan: build produksi tidak bisa diverifikasi visual di sandbox, karena
+  `Firebase.initializeApp()` menunggu SDK yang tidak selesai dimuat. Dibuktikan
+  dengan uji pembanding — build yang sama disajikan lokal juga putih polos.
+
+## 2026-12-05 — Pencarian, filter berangka, tata letak responsif
+
+**Status:** selesai · commit `843d9c5`
+
+- Pencarian mencakup empat kolom: lokasi, kategori, deskripsi, tanggal
+- Chip status berangka; angka dihitung dari daftar lengkap, bukan hasil saring
+- Dua keadaan kosong dibedakan: belum pernah melapor vs pencarian kosong
+- Beranda dua kolom asimetris (isi + 304 px) di atas 940 px
+- Unit test penyaring dipisah ke `test/filter_laporan_test.dart`
+
+## 2026-12-05 — Tampilan diperbarui
+
+**Status:** selesai · commit `e8e7f64`
+
+Huruf Plus Jakarta Sans, kartu tanpa garis berbayangan tiga lapis, Beranda dua
+kolom dengan donat status dan kartu tips, sidebar maroon. Arah desain ini
+kemudian disetujui pemilik project dan dijadikan acuan.
+
+## 2026-12-01 — Tampilan maroon dan tangkapan layar baru
+
+**Status:** selesai · commit `337c416`
+
+Gradien maroon, sidebar, kartu ringkasan, dan tangkapan layar ulang. Sebelumnya
+aplikasi memakai warna bawaan Material 3 tanpa identitas.
+
+## 2026-11-30 — CRUD ubah dan hapus, aturan keamanan
+
+**Status:** selesai · commit `8da8fb2` … `2ac706d`
+
+- `update()` dengan `kePetaPerubahan()`, bukan `set()` yang menimpa dokumen
+- `pastikanBolehDiubah()`: pemilik dan status `Menunggu`
+- `pastikanTidakDuplikat()`: ruang + kategori + tanggal, abaikan `Selesai`
+- `firestore.rules`: kepemilikan, status awal, tiga field audit
+- Tabel uji CRUD 11 kasus, termasuk bukti field audit utuh dari sisi server
+
+**Keputusan yang perlu dicatat:** aturan baca `laporan` dibuka untuk semua
+pengguna masuk, karena pemeriksaan duplikat harus membaca lintas pengguna.
+Isolasi tampilan dijaga oleh query `where(pelaporUid == uid)`. Alasan
+lengkapnya di `CATATAN_MODUL.md` bagian 7.
+
+## 2026-11-30 — Data master ruang per gedung
+
+**Status:** selesai · commit `6c8356c`
+
+Daftar ruang diubah dari per-nomor-ruang menjadi per gedung (7 gedung + 2
+lantai perpustakaan). Pelapor belum tentu hafal nomor ruang; kalau perlu
+spesifik, dipakai opsi isian manual.
+
+## 2026-11-09 — Firebase Authentication
+
+**Status:** selesai · commit `b068cb2` … `c287993`
+
+- NIM diubah menjadi `<nim>@laporkampus.app`; kolom menerima keduanya
+- Gerbang `CekStatusLogin` tanpa `Navigator`
+- Tabel uji login 9 kasus, termasuk temuan `invalid-credential`
+- Aplikasi berhenti lebih awal bila `firebase_options.dart` masih berisi nilai
+  contoh, agar tidak tampak seolah password pengguna yang salah
+
+## 2026-11-05 — UTS
+
+**Status:** selesai
+
+Proposal HTML + PDF, video presentasi 6 menit bernarasi, repository lengkap.
+
+## 2026-10-30 — Kerangka aplikasi
+
+**Status:** selesai · commit `4e80f37` … `fbf675a`
+
+Inisialisasi project, tema style guide, data simulasi, Lima halaman
+(Login, Beranda, Form, Laporan Saya, Detail), `NavigationBar` →
+`NavigationRail`, widget test pertama.
+
+---
+
+## Yang belum selesai
+
+| Item | Sebab | Rencana |
+| ---- | ----- | ------- |
+| Unggah foto kerusakan (F-10) | Butuh Firebase Storage; kuota dan aturan tambahan | Setelah UAS |
+| Dashboard petugas Sarpras (F-11) | Di luar cakupan mata kuliah | Tidak dikerjakan |
+| Validasi ke pengguna | Belum ada waktu dan akses ke tim Sarpras | Setelah UAS |
+| Indeks komposit | Sengaja dihindari; pengurutan di klien | Bila data membesar |

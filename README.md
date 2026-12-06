@@ -51,6 +51,24 @@ prioritasnya, user flow, sitemap, wireframe beserta tautan Figma, tech stack, da
 rancangan collection Firestore. Sumbernya ada di
 [`docs/proposal-uts.html`](docs/proposal-uts.html).
 
+## Dokumentasi
+
+| Berkas | Isi |
+| ------ | --- |
+| [`docs/PLAN.md`](docs/PLAN.md) | Spesifikasi, aturan bisnis, arsitektur, skema data, milestone, daftar tugas |
+| [`docs/ARTEFAK_UTS.md`](docs/ARTEFAK_UTS.md) | Problem statement, persona, user story, use case, user flow, sitemap, **tabel ketertelusuran** kebutuhan → kode → uji |
+| [`docs/UI_SPEC.md`](docs/UI_SPEC.md) | Token warna, tipografi, jarak, komponen, ambang tata letak responsif, aturan gerak |
+| [`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md) | Memasang Firebase dari nol: Auth, Firestore, aturan, Hosting, kuota Spark |
+| [`docs/CATATAN_MODUL.md`](docs/CATATAN_MODUL.md) | 13 tempat yang sengaja berbeda dari modul praktikum, beserta alasan dan risikonya |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Catatan kemajuan per tugas, ditulis menurun dan hanya ditambah |
+| [`docs/tabel-uji-login.md`](docs/tabel-uji-login.md) | 9 kasus uji login, hasil nyata dicatat |
+| [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | 11 kasus uji Firestore dan CRUD |
+| [`docs/tabel-uji-minggu-13.md`](docs/tabel-uji-minggu-13.md) | 13 kasus uji pencarian, filter, dan tata letak responsif |
+
+Titik masuk yang paling berguna bila Anda baru membuka project ini:
+`PLAN.md` untuk memahami keputusan, lalu `ARTEFAK_UTS.md` §8 untuk melihat
+kebutuhan mana dibuktikan oleh test yang mana.
+
 ## Tangkapan layar
 
 | Halaman Login | Halaman Beranda |
@@ -175,12 +193,21 @@ lib/
     label_status.dart           # chip status Menunggu / Diproses / Selesai
     gerak.dart                  # animasi masuk, angka berjalan, kartu angkat
 test/
-  widget_test.dart              # 53 widget test: akun, sesi, login, beranda, form, cari, CRUD
+  widget_test.dart              # 53 test: 36 widget + 17 unit (akun, sesi, login, form, cari, CRUD)
   filter_laporan_test.dart      # 16 unit test penyaring, tanpa membangun widget
 docs/
+  PLAN.md                       # spesifikasi, aturan bisnis, arsitektur, milestone
+  ARTEFAK_UTS.md                # artefak Discover & Design + tabel ketertelusuran
+  UI_SPEC.md                    # token warna, tipografi, komponen, ambang tata letak
+  FIREBASE_SETUP.md             # memasang Firebase dari nol
+  CATATAN_MODUL.md              # penyimpangan dari modul, beserta alasannya
+  PROGRESS.md                   # catatan kemajuan per tugas
+  proposal-uts.html             # proposal UTS (sumber)
+  Proposal-UTS-LaporKampus.pdf  # proposal UTS (cetak)
   tabel-uji-login.md            # 9 kasus uji login
   tabel-uji-crud.md             # 11 kasus uji Firestore dan CRUD
   tabel-uji-minggu-13.md        # 13 kasus uji pencarian, filter, tata letak responsif
+  screenshot-*.png              # tangkapan layar untuk README
 assets/
   gambar/kampus.jpg             # foto gerbang kampus (tidak lagi dipakai sebagai latar)
   fonts/PlusJakartaSans-*.ttf   # lima bobot huruf antarmuka
@@ -530,3 +557,28 @@ Instruksi memotong fotonya ada di riwayat Git.
 | 10     | Cloud Firestore: koleksi `users`/`ruang`/`laporan`, stream, data master lokasi |
 | 11     | CRUD ubah dan hapus: kepemilikan dokumen, `update()` vs `set()`, aturan keamanan |
 | 13     | Pencarian, filter status berangka, tata letak responsif, unit test penyaring |
+
+## Lisensi dan penggunaan
+
+Project ini tugas mata kuliah Mobile and Web Application Development,
+Universitas Stikubank, semester ganjil 2026/2027. **Tidak ada lisensi terbuka
+yang diberikan** — hak cipta tetap pada penulis.
+
+Yang diperbolehkan tanpa bertanya:
+
+- Membaca kode untuk belajar, termasuk menyalin potongan kecil dengan
+  menyebutkan sumbernya.
+- Menggunakan struktur dokumentasi (`PLAN.md`, `UI_SPEC.md`,
+  `CATATAN_MODUL.md`) sebagai pola untuk project lain.
+
+Yang tidak diperbolehkan:
+
+- Mengumpulkan seluruh atau sebagian besar kode ini sebagai tugas orang lain.
+- Mengunggah ulang sebagai karya sendiri, dengan atau tanpa perubahan nama.
+
+Berkas `lib/firebase_options.dart` memang berisi `apiKey` Firebase dan ikut
+di-commit. Itu bukan kelalaian: kunci tersebut memang dikirim pada setiap
+permintaan dari aplikasi web mana pun, dan data dilindungi oleh
+`firestore.rules`, bukan oleh kerahasiaan kunci. Yang tidak pernah masuk
+repository: password akun, service account key, dan token pribadi.
+
