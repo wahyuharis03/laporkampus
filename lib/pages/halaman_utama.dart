@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../layanan/auth_layanan.dart';
 import '../theme/app_theme.dart';
 import 'beranda_page.dart';
 import 'laporan_saya_page.dart';
@@ -71,9 +70,9 @@ class _HalamanUtamaState extends State<HalamanUtama> {
             Container(
               width: lebarRail,
               decoration: const BoxDecoration(gradient: gradienRail),
-              // Tombol Keluar ditempatkan lewat Stack, bukan lewat parameter
-              // trailing NavigationRail. Pada versi Flutter ini trailing
-              // menempel langsung di bawah daftar menu, bukan di dasar rail.
+              // Sejak tombol Keluar dipindah ke AppBar (di kiri logo profil),
+              // rail tidak lagi memuat tombol apa pun di dasarnya. Stack
+              // tetap dipakai untuk lapisan cahaya di sudut atas.
               child: Stack(
                 children: <Widget>[
                   // Cahaya lembut di sudut atas. Tanpa ini rail terlihat
@@ -119,12 +118,6 @@ class _HalamanUtamaState extends State<HalamanUtama> {
                       ),
                     ],
                   ),
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 18,
-                    child: _KeluarRail(),
-                  ),
                 ],
               ),
             ),
@@ -142,48 +135,6 @@ class _HalamanUtamaState extends State<HalamanUtama> {
           setState(() => _indeks = indeks);
         },
         destinations: _tujuan,
-      ),
-    );
-  }
-}
-
-/// Tombol keluar di dasar rail.
-///
-/// Di layar lebar tombol ini menggantikan ikon keluar pada AppBar Beranda,
-/// supaya tidak ada dua tombol dengan fungsi sama di satu layar.
-class _KeluarRail extends StatelessWidget {
-  const _KeluarRail();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: TextButton.icon(
-          onPressed: () => AuthLayanan.keluar(),
-          icon: Icon(
-            Icons.logout,
-            size: 17,
-            color: Colors.white.withValues(alpha: 0.72),
-          ),
-          label: Text(
-            'Keluar',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.80),
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: Colors.white.withValues(alpha: 0.14),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

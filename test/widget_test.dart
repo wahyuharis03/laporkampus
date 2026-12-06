@@ -88,6 +88,11 @@ Future<void> isiLogin(
       ulangi,
     );
   }
+  // Mode Daftar punya empat kolom, sehingga pada layar ponsel tombolnya
+  // berada di bawah lipatan. Pengguna sungguhan menggulir dulu; pengujian
+  // melakukan hal yang sama supaya ketukan tidak jatuh di luar layar.
+  await tester.ensureVisible(find.byType(FilledButton));
+  await tester.pumpAndSettle();
   await tester.tap(find.byType(FilledButton));
   await tester.pump();
 }

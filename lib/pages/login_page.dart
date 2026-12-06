@@ -7,7 +7,6 @@ import '../layanan/layanan_data.dart';
 import '../layanan/lingkup_data.dart';
 import '../layanan/pesan_galat.dart';
 import '../theme/app_theme.dart';
-import '../widgets/foto_kampus.dart';
 
 /// Halaman Login (H1 pada sitemap Minggu 3).
 ///
@@ -261,56 +260,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ],
             )
-          : SizedBox.expand(
-              // Latar gradien penuh di balik kartu. Kartu putihnya sendiri
-              // yang menjadi fokus, sehingga tidak perlu pita terpisah yang
-              // justru terlihat seperti sisa warna di tepi kartu.
-              //
-              // SizedBox.expand dipakai supaya gradiennya tetap setinggi
-              // layar walau isi kartu lebih pendek.
-              child: DecoratedBox(
-                decoration: const BoxDecoration(gradient: gradienMaroon),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    Positioned(
-                      top: -70,
-                      right: -50,
-                      child: _Lingkaran(ukuran: 220, alfa: 0.06),
-                    ),
-                    Positioned(
-                      bottom: -80,
-                      left: -60,
-                      child: _Lingkaran(ukuran: 240, alfa: 0.05),
-                    ),
-                    SafeArea(
-                      child: LayoutBuilder(
-                        builder: (
-                          BuildContext context,
-                          BoxConstraints batas,
-                        ) {
-                          // Tinggi minimum sama dengan tinggi layar supaya
-                          // kartu benar-benar di tengah, bukan menempel di
-                          // atas ketika isinya lebih pendek dari layar.
-                          return SingleChildScrollView(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 24,
-                            ),
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: batas.maxHeight - 48,
-                              ),
-                              child: Center(child: _kartuForm(labelTombol)),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          : _TataLetakPonsel(kartu: _kartuForm(labelTombol)),
     );
   }
 
@@ -589,26 +539,12 @@ class _PanelMerek extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: <Widget>[
-          // Foto gedung sebagai latar. Ditutup lapisan maroon yang tebal di
-          // bagian atas, tempat judul berada, lalu menipis ke bawah supaya
-          // menara dan papan nama gerbang kampus tetap terbaca.
-          const Positioned.fill(
-            child: FotoKampus(alignment: Alignment.bottomCenter),
-          ),
+          // Latar abstrak, bukan foto gedung. Foto membuat teks putih di
+          // atasnya sulit dibaca dan terasa berat; bentuk geometris tipis
+          // memberi kedalaman tanpa menyaingi tulisan.
           Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[
-                    maroonGelap.withValues(alpha: 0.95),
-                    maroon.withValues(alpha: 0.84),
-                    maroon.withValues(alpha: 0.58),
-                  ],
-                  stops: const <double>[0, 0.54, 1],
-                ),
-              ),
+            child: IgnorePointer(
+              child: CustomPaint(painter: _LatarAbstrak()),
             ),
           ),
           Padding(
@@ -661,16 +597,49 @@ class _PanelMerek extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 40),
-                // Nama universitas tidak ditulis ulang di sini. Papan nama
-                // gerbang pada foto sudah memperlihatkannya dengan jelas,
-                // dan menulisnya lagi hanya membuat dua teks sama berdempet.
-                Container(
-                  width: 54,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(99),
+                // Nama universitas dulu hanya terbaca dari papan nama pada
+                // foto. Sejak foto diganti latar abstrak, nama itu tidak
+                // muncul lagi di panel, jadi ditulis sebagai teks biasa
+                // dengan bobot ringan supaya tidak menyaingi judul.
+                Text(
+                  'Universitas Stikubank',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                    color: Colors.white.withValues(alpha: 0.62),
                   ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 54,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 8,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.20),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 8,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.20),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -681,20 +650,165 @@ class _PanelMerek extends StatelessWidget {
   }
 }
 
-class _Lingkaran extends StatelessWidget {
-  const _Lingkaran({required this.ukuran, required this.alfa});
+/// Latar abstrak panel kiri: lingkaran cahaya dan busur tipis.
+///
+/// Digambar dengan `CustomPaint` supaya tidak perlu berkas gambar —
+/// ukurannya tetap kecil dan tajam di layar berkerapatan tinggi.
+class _LatarAbstrak extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Lingkaran cahaya: dua bidang putih beralfa sangat rendah, satu di
+    // sudut kanan atas dan satu di kiri bawah, meniru cahaya ruangan.
+    final Paint cahaya = Paint()..color = Colors.white.withValues(alpha: 0.06);
+    canvas.drawCircle(
+      Offset(size.width * 0.92, size.height * 0.12),
+      size.shortestSide * 0.55,
+      cahaya,
+    );
+    final Paint cahayaKedua = Paint()
+      ..color = Colors.white.withValues(alpha: 0.045);
+    canvas.drawCircle(
+      Offset(size.width * 0.06, size.height * 0.94),
+      size.shortestSide * 0.62,
+      cahayaKedua,
+    );
 
-  final double ukuran;
-  final double alfa;
+    // Busur konsentris di kanan bawah. Ketebalannya berbeda supaya terlihat
+    // seperti lapisan, bukan garis tunggal yang tersesat.
+    final Offset pusat = Offset(size.width * 1.02, size.height * 0.96);
+    final Paint garisTipis = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = Colors.white.withValues(alpha: 0.12);
+    final Paint garisTebal = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 14
+      ..color = Colors.white.withValues(alpha: 0.05);
+
+    canvas.drawCircle(pusat, size.shortestSide * 0.42, garisTipis);
+    canvas.drawCircle(pusat, size.shortestSide * 0.60, garisTebal);
+    canvas.drawCircle(pusat, size.shortestSide * 0.80, garisTipis);
+
+    // Jaring titik halus di kiri atas. Rapat, tetapi alfanya rendah
+    // sehingga dari jauh hanya terbaca sebagai tekstur.
+    final Paint titik = Paint()..color = Colors.white.withValues(alpha: 0.14);
+    const double jarak = 26;
+    for (double x = 34; x < size.width * 0.42; x += jarak) {
+      for (double y = 40; y < size.height * 0.40; y += jarak) {
+        // Semakin jauh dari sudut, semakin samar — supaya jaringnya luntur
+        // ke dalam gradien, bukan berhenti dengan tepi yang keras.
+        final double alfa =
+            (1 - (x / (size.width * 0.42)) * 0.75) * (1 - (y / (size.height * 0.40)) * 0.6);
+        titik.color = Colors.white.withValues(alpha: 0.16 * alfa);
+        canvas.drawCircle(Offset(x, y), 1.3, titik);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LatarAbstrak oldDelegate) => false;
+}
+
+/// Tata letak ponsel: pita maroon di atas, kartu putih yang naik menimpa
+/// pita itu.
+///
+/// Pola ini membuat halaman terasa seperti aplikasi modern — kepala berwarna
+/// sebagai identitas, kartu sebagai tempat bekerja — dan menghindari kesan
+/// "form melayang di tengah warna" yang datar. Judul di pita tetap ada
+/// supaya pengguna tahu sedang membuka aplikasi apa sebelum kartunya
+/// terbaca.
+class _TataLetakPonsel extends StatelessWidget {
+  const _TataLetakPonsel({required this.kartu});
+
+  final Widget kartu;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: ukuran,
-      height: ukuran,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: alfa),
-        shape: BoxShape.circle,
+    final double lebar = MediaQuery.sizeOf(context).width;
+    final double tinggiPita = lebar < 380 ? 216 : 236;
+
+    return ColoredBox(
+      color: latarHalaman,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SizedBox(
+              height: tinggiPita,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  const DecoratedBox(
+                    decoration: BoxDecoration(gradient: gradienMaroon),
+                  ),
+                  IgnorePointer(
+                    child: CustomPaint(painter: _LatarAbstrak()),
+                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          // Hanya lambang, tanpa tulisan "LaporKampus".
+                          // Nama aplikasi sudah ditulis besar di kartu tepat
+                          // di bawahnya; mengulangnya dua kali dalam satu
+                          // layar ponsel hanya membuat ruang terbuang.
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.22),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.account_balance_outlined,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          const Text(
+                            'Selamat datang',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 26,
+                              height: 1.2,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.7,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Masuk untuk melaporkan kerusakan\nfasilitas kampus.',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.78),
+                              fontSize: 13.5,
+                              height: 1.55,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Kartu ditarik naik 26 px supaya menimpa tepi pita. Tanpa
+            // tarikan ini keduanya bertemu dengan garis lurus yang kaku.
+            Transform.translate(
+              offset: const Offset(0, -26),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
+                child: kartu,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

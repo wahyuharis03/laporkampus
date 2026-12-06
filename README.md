@@ -178,7 +178,7 @@ docs/
   tabel-uji-crud.md             # 11 kasus uji Firestore dan CRUD
   tabel-uji-minggu-13.md        # 13 kasus uji pencarian, filter, tata letak responsif
 assets/
-  gambar/kampus.jpg             # foto gerbang kampus, latar login dan Beranda
+  gambar/kampus.jpg             # foto gerbang kampus (tidak lagi dipakai sebagai latar)
   fonts/PlusJakartaSans-*.ttf   # lima bobot huruf antarmuka
   fonts/OFL.txt                 # lisensi huruf (SIL Open Font License)
 firestore.rules                 # aturan keamanan Firestore, disalin ke Console
@@ -436,31 +436,32 @@ Ciri tampilan yang dipakai konsisten:
 - **Menghormati "kurangi gerak"**: bila pengaturan aksesibilitas sistem meminta
   animasi dikurangi, semua isi langsung tampil pada keadaan akhir
 
-Ciri lain yang tidak berubah: kepala halaman bergradien maroon dengan foto
-gedung di sisi kanan, chip status berbentuk pil dengan titik warna, dan sidebar
-maroon berisi merek di atas serta tombol Keluar di dasar.
+Ciri lain yang tidak berubah: kepala halaman bergradien maroon, chip status
+berbentuk pil dengan titik warna, dan sidebar maroon berisi merek di atas.
+Tombol Keluar sekarang berada di AppBar, di kiri logo profil.
 
-## Mengganti foto pada tampilan
+## Latar abstrak pada halaman masuk dan kepala Beranda
 
-Panel login dan kepala halaman Beranda memakai satu foto sebagai latar, diambil
-dari `assets/gambar/kampus.jpg`. Isinya foto asli gerbang dan menara Universitas
-Stikubank, sudah dipotong pada sisi kiri supaya spanduk promosi yang ada di foto
-aslinya tidak ikut terbawa.
+Panel kiri halaman masuk dan kepala halaman Beranda **tidak memakai foto lagi**.
+Keduanya memakai latar abstrak yang digambar dengan `CustomPaint`:
 
-Untuk memakai foto sendiri:
+- Panel login: dua lingkaran cahaya, tiga busur konsentris di kanan bawah, dan
+  jaring titik halus di kiri atas.
+- Kepala Beranda: dua lingkaran cahaya dan sepasang busur di sudut kanan.
 
-1. Pilih foto yang masih terbaca setelah ditutup lapisan maroon, lalu potong
-   bagian yang ramai (spanduk, papan iklan) supaya tidak mengganggu teks.
-2. Ukuran berkas sekarang 335 × 490 px dengan orientasi tegak. Panel login
-   memang tinggi, jadi potongan tegak lebih pas daripada foto lanskap lebar —
-   foto lanskap akan terpotong jadi jalur tipis.
-3. Timpa berkas `assets/gambar/kampus.jpg` dengan nama yang sama. Kalau
-   formatnya PNG, ubah dulu ke JPG supaya ukurannya tidak membengkak.
-4. Jalankan ulang aplikasi (`flutter run`), bukan hot reload — aset baru hanya
-   terbaca setelah proses build ulang.
+Semuanya putih beralfa rendah, jadi tidak menambah warna baru pada palet —
+cuma memberi kesan bidang yang punya kedalaman. Alasannya foto gedung membuat
+teks putih di atasnya sulit dibaca, dan di kepala Beranda foto itu membuat
+banner terasa berat.
 
-Tidak ada kode yang perlu diubah. Kalau berkasnya hilang, halaman tetap tampil
-dengan latar maroon polos karena `FotoKampus` punya `errorBuilder`.
+Hiasan ini digambar, bukan berkas gambar, jadi tetap tajam di semua kerapatan
+piksel dan tidak menambah ukuran unduhan.
+
+Kalau suatu saat ingin memakai foto lagi, cukup ganti isi `_LatarAbstrak` di
+`lib/pages/login_page.dart` dan `_BusurAbstrak` di `lib/pages/beranda_page.dart`
+dengan `FotoKampus` (`lib/widgets/foto_kampus.dart`). Berkas
+`assets/gambar/kampus.jpg` masih ada di proyek, jadi tidak perlu diunduh ulang.
+Instruksi memotong fotonya ada di riwayat Git.
 
 ## Batasan project
 

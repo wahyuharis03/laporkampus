@@ -8,7 +8,6 @@ import '../layanan/layanan_data.dart';
 import '../layanan/lingkup_data.dart';
 import '../layanan/pesan_galat.dart';
 import '../theme/app_theme.dart';
-import '../widgets/foto_kampus.dart';
 import '../widgets/gerak.dart';
 import '../widgets/keadaan_kosong.dart';
 import '../widgets/label_status.dart';
@@ -98,15 +97,15 @@ class _BerandaPageState extends State<BerandaPage> {
           // Keluar memicu authStateChanges(), lalu CekStatusLogin
           // mengembalikan pengguna ke halaman masuk.
           //
-          // Di layar lebar tombol ini tidak ditampilkan karena sudah ada
-          // tombol Keluar di dasar sidebar. Dua tombol dengan fungsi sama
-          // pada satu layar hanya membuat bingung.
-          if (!adaRail)
-            IconButton(
-              tooltip: 'Keluar',
-              icon: const Icon(Icons.logout, size: 20),
-              onPressed: () => AuthLayanan.keluar(),
-            ),
+          // Tombol ini tampil di semua ukuran layar, di kiri logo profil.
+          // Sebelumnya di layar lebar ia disembunyikan karena ada tombol
+          // Keluar di dasar sidebar; sekarang justru sidebar yang tidak
+          // punya tombol itu, jadi AppBar adalah satu-satunya tempatnya.
+          IconButton(
+            tooltip: 'Keluar',
+            icon: const Icon(Icons.logout, size: 20),
+            onPressed: () => AuthLayanan.keluar(),
+          ),
           const Padding(
             padding: EdgeInsets.only(right: 20),
             child: CircleAvatar(
@@ -931,13 +930,11 @@ class _Sapuan extends StatelessWidget {
       builder: (BuildContext context, BoxConstraints batas) {
         final double lebar = batas.maxWidth;
 
-        // Di bawah 560 px foto tidak muat tanpa menabrak teks, jadi kepala
-        // halaman dibiarkan sebagai gradien bersih.
-        final bool adaFoto = lebar >= 560;
-        final double lebarFoto = adaFoto ? lebar * 0.34 : 0;
-        final double lebarTeks = adaFoto
-            ? (lebar - lebarFoto - 76).clamp(220.0, 480.0)
-            : 480.0;
+        // Kepala halaman sengaja polos tanpa foto gedung: maroon bergradien
+        // dengan garis lengkung samar di sudut kanan. Foto membuat banner
+        // terasa berat dan teks putih di atasnya sulit dibaca, sedangkan
+        // bentuk abstrak memberi kedalaman tanpa mengganggu tulisan.
+        const double lebarTeks = 480;
 
         return Container(
           clipBehavior: Clip.hardEdge,
@@ -954,32 +951,30 @@ class _Sapuan extends StatelessWidget {
           ),
           child: Stack(
             children: <Widget>[
-              if (adaFoto)
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: lebarFoto,
-                  child: ShaderMask(
-                    // Tepi kiri foto dilebur ke maroon, sehingga tidak ada
-                    // garis potong yang terlihat seperti gambar ditempel.
-                    shaderCallback: (Rect area) {
-                      return const LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: <Color>[
-                          Color(0x00000000),
-                          Color(0x8C000000),
-                          Color(0xE6000000),
-                          Color(0xFF000000),
-                        ],
-                        stops: <double>[0, 0.34, 0.72, 1],
-                      ).createShader(area);
-                    },
-                    blendMode: BlendMode.dstIn,
-                    child: const FotoKampus(alignment: Alignment.center),
+              // Hiasan abstrak: tiga lingkaran cahaya tipis di sudut kanan
+              // dan satu garis busur. Semuanya putih beralfa sangat rendah,
+              // jadi tidak menambah warna baru pada palet — hanya memberi
+              // kesan bidang yang punya kedalaman.
+              Positioned(
+                right: -70,
+                top: -90,
+                child: _Lingkaran(ukuran: 260, alfa: 0.05),
+              ),
+              Positioned(
+                right: 60,
+                bottom: -120,
+                child: _Lingkaran(ukuran: 220, alfa: 0.04),
+              ),
+              Positioned(
+                right: -40,
+                bottom: -60,
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    size: const Size(240, 240),
+                    painter: _BusurAbstrak(),
                   ),
                 ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(26, 24, 26, 24),
                 child: Column(
@@ -1157,4 +1152,56 @@ class _KartuLaporan extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lingkaran cahaya tipis untuk hiasan latar.
+///
+/// Warnanya putih beralfa rendah, jadi di atas gradien maroon ia hanya
+/// tampak sebagai bidang yang sedikit lebih terang — bukan bentuk yang
+/// menarik perhatian dari teks.
+class _Lingkaran extends StatelessWidget {
+  const _Lingkaran({required this.ukuran, required this.alfa});
+
+  final double ukuran;
+  final double alfa;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: ukuran,
+        height: ukuran,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withValues(alpha: alfa),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dua busur tipis sebagai pengganti foto pada kepala halaman.
+///
+/// Digambar dengan `CustomPaint`, bukan berkas gambar, supaya tetap tajam
+/// di semua kerapatan piksel dan tidak menambah ukuran unduhan.
+class _BusurAbstrak extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint kuas = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..color = Colors.white.withValues(alpha: 0.10);
+
+    final Offset pusat = Offset(size.width, size.height);
+    canvas.drawCircle(pusat, size.width * 0.62, kuas);
+
+    final Paint kuasTebal = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..color = Colors.white.withValues(alpha: 0.045);
+    canvas.drawCircle(pusat, size.width * 0.40, kuasTebal);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BusurAbstrak oldDelegate) => false;
 }
