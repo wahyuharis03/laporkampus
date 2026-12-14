@@ -22,9 +22,46 @@ Status: `selesai` · `berjalan` · `tertunda`
 | 10 | Cloud Firestore | selesai | Tiga koleksi, stream, data master |
 | 11 | CRUD ubah/hapus | selesai | Kepemilikan, field audit, Security Rules |
 | 13 | Pencarian, filter, responsif | selesai | Saring 4 kolom, chip berangka, 70 test |
+| 14 | Pengujian & Bug Log | selesai | 4 bug jalur gagal diperbaiki, 76 test |
 | — | Publikasi dan perapian | selesai | `web.app`, autentikasi dapat diuji |
 
 ---
+
+## 2026-12-14 — Empat bug jalur gagal dan Bug Log Minggu 14
+
+**Status:** selesai
+
+Audit kondisi uji keempat ("koneksi gagal") menemukan bahwa LaporKampus
+hanya teruji di jalur normal. Penyebabnya bukan kelalaian pengujian, tetapi
+perangkat ujinya: `LayananMemori` tidak punya cara untuk gagal, sehingga
+keadaan galat mustahil ditulis sebagai test. Empat temuan, semuanya di
+jalur gagal, rinciannya di [`BUG_LOG.md`](BUG_LOG.md).
+
+- `KeadaanKosong` menerima `labelAksi` dan `onAksi`, sehingga keadaan galat
+  bisa punya tombol pemulihan. Sebelumnya layar galat Laporan Saya hanya
+  berisi kalimat: pengguna yang kehilangan sinyal terkurung tanpa jalan
+  keluar
+- `LayananMemori` menerima `gagalMuat`, `gagalTulis`, dan
+  `aturSimulasiGagal()`. Galat tiruannya meniru `FirebaseException` berkode
+  `unavailable`, jadi pesan yang muncul di test sama persis dengan pesan
+  yang dilihat pengguna sungguhan
+- `_muatUlang()` di Beranda kini membuat ulang langganan nama pengguna juga;
+  dulu sapaan tertinggal di "Selamat Datang!" setelah koneksi pulih
+- Panel ringkasan di Beranda tidak lagi digambar saat galat. Sebelumnya
+  pada layar lebar ia menampilkan donat berangka nol, yang terbaca sebagai
+  "belum ada laporan" padahal artinya "gagal memuat"
+
+Grup test baru `Kondisi koneksi gagal` berisi 6 widget test yang menguji
+**pemulihan**, bukan hanya munculnya pesan galat.
+
+76 test (dari 70). `flutter analyze` bersih.
+
+Satu hal dicatat apa adanya: `ValueKey(_percobaan)` dipasang, tetapi
+melepasnya **tidak** membuat test pemulihan gagal — `LayananData` selalu
+mengembalikan objek stream baru, dan `StreamBuilder` sudah berlangganan
+ulang saat objeknya berganti. Kunci itu dipertahankan sebagai penjaga bila
+kelak layanan menyimpan stream di cache, bukan sebagai perbaikan bug.
+
 
 ## 2026-12-06 — Gambar ponsel diperkecil dan disusun berjajar
 

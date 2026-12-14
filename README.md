@@ -64,6 +64,7 @@ rancangan collection Firestore. Sumbernya ada di
 | [`docs/tabel-uji-login.md`](docs/tabel-uji-login.md) | 9 kasus uji login, hasil nyata dicatat |
 | [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | 11 kasus uji Firestore dan CRUD |
 | [`docs/tabel-uji-minggu-13.md`](docs/tabel-uji-minggu-13.md) | 13 kasus uji pencarian, filter, dan tata letak responsif |
+| [`docs/BUG_LOG.md`](docs/BUG_LOG.md) | 4 bug nyata yang ditemukan pada Minggu 14: prioritas P0/P1/P2, langkah reproduksi, perbaikan, test pengunci |
 
 Titik masuk yang paling berguna bila Anda baru membuka project ini:
 `PLAN.md` untuk memahami keputusan, lalu `ARTEFAK_UTS.md` §8 untuk melihat
@@ -286,7 +287,7 @@ Perintah pendukung:
 
 ```bash
 flutter analyze   # memeriksa masalah kode
-flutter test      # menjalankan 70 test tanpa menghubungi Firebase
+flutter test      # menjalankan 76 test tanpa menghubungi Firebase
 ```
 
 Bila `flutter test` gagal dengan pesan `Invalid WebSocket upgrade request`,

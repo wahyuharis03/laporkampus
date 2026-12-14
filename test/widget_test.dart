@@ -1084,4 +1084,174 @@ void main() {
       expect(find.text('Gedung B'), findsOneWidget);
     });
   });
+
+  // Kondisi uji keempat dari materi Minggu 14: koneksi gagal.
+  //
+  // Tiga kondisi sebelumnya (input benar, input salah, data kosong) sudah
+  // tersebar di grup-grup di atas. Kondisi ini dulu tidak bisa diuji sama
+  // sekali karena LayananMemori selalu berhasil; sekarang kegagalan bisa
+  // dinyalakan dan dimatikan di tengah pengujian, sehingga bukan hanya
+  // keadaan galat yang teruji, tetapi juga **pemulihannya**.
+  //
+  // Setiap kasus menempuh dua langkah yang sama: munculkan galat, lalu
+  // buktikan tombol pemulihan benar-benar mengembalikan data. Menguji
+  // munculnya pesan galat saja tidak membuktikan apa pun — layar yang
+  // menampilkan pesan tapi tidak bisa pulih tetap jalan buntu.
+  group('Kondisi koneksi gagal', () {
+    testWidgets('Beranda menampilkan galat dan pulih lewat Coba lagi',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[contohLaporan()],
+        gagalMuat: true,
+      );
+      await masukKeBeranda(tester);
+
+      expect(find.text('Gagal memuat laporan'), findsOneWidget);
+      expect(
+        find.text('Tidak dapat terhubung ke Firestore. '
+            'Periksa koneksi internet.'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(OutlinedButton, 'Coba lagi'), findsOneWidget);
+
+      // Koneksi pulih, lalu pengguna menekan tombol pemulihan.
+      layanan.aturSimulasiGagal(gagalMuat: false);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Coba lagi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal memuat laporan'), findsNothing);
+      expect(find.text('Gedung A'), findsOneWidget);
+      // Sapaan ikut pulih pada tekanan tombol yang sama. Dulu hanya daftar
+      // laporan yang dibuat ulang, sehingga nama pengguna tertinggal di
+      // "Selamat Datang!" sampai halaman dibangun dari nol (BUG-03).
+      expect(find.text('Halo, Mahasiswa Uji'), findsOneWidget);
+    });
+
+    testWidgets('Laporan Saya menampilkan galat dan pulih lewat Coba lagi',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[contohLaporan()],
+        gagalMuat: true,
+      );
+      await bukaLaporanSaya(tester);
+
+      expect(find.text('Gagal memuat laporan'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Coba lagi'), findsOneWidget);
+
+      layanan.aturSimulasiGagal(gagalMuat: false);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Coba lagi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal memuat laporan'), findsNothing);
+      expect(find.text('Gedung A'), findsOneWidget);
+      // Chip status ikut terisi lagi, bukti bahwa snapshot benar-benar
+      // berisi data dan bukan sekadar layar galat yang disembunyikan.
+      expect(find.text('Menunggu (1)'), findsOneWidget);
+    });
+
+    testWidgets('Form menampilkan galat daftar ruang dan bisa diulang',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(gagalMuat: true);
+      await bukaFormLaporan(tester);
+
+      expect(find.text('Daftar ruang gagal dimuat'), findsOneWidget);
+      // Selama daftar ruang belum ada, dropdown ruang sengaja tidak digambar:
+      // menampilkan pilihan kosong membuat pengguna mengira tidak ada ruang.
+      // Yang tersisa hanya dua dropdown lain, yaitu kategori dan urgensi.
+      expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
+
+      layanan.aturSimulasiGagal(gagalMuat: false);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Coba lagi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Daftar ruang gagal dimuat'), findsNothing);
+      expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(3));
+    });
+
+    testWidgets('Kirim laporan saat jaringan putus tidak mengunci tombol',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(gagalTulis: true);
+      await bukaFormLaporan(tester);
+      await isiFormLengkap(tester);
+
+      await tester.tap(find.text('Kirim Laporan'));
+      await tester.pumpAndSettle();
+
+      // Pengguna tetap di form — bukan dilempar ke Beranda dengan laporan
+      // yang sebenarnya tidak tersimpan.
+      expect(find.widgetWithText(AppBar, 'Form Laporan'), findsOneWidget);
+      expect(
+        find.text('Tidak dapat terhubung ke Firestore. '
+            'Periksa koneksi internet.'),
+        findsOneWidget,
+      );
+      expect(layanan.semua, isEmpty);
+
+      // Inti TC-08: indikator memuat harus berhenti dan tombol hidup lagi.
+      // Tanpa `finally` pada _kirim, tombol tertinggal mati dan pengguna
+      // harus menutup aplikasi untuk mencoba lagi.
+      final FilledButton tombol = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Kirim Laporan'),
+      );
+      expect(tombol.onPressed, isNotNull);
+
+      // Koneksi pulih: percobaan kedua berhasil tanpa memuat ulang form.
+      layanan.aturSimulasiGagal(gagalTulis: false);
+      await tester.tap(find.text('Kirim Laporan'));
+      await tester.pumpAndSettle();
+
+      expect(layanan.semua.length, 1);
+      expect(find.widgetWithText(AppBar, 'Beranda'), findsOneWidget);
+    });
+
+    testWidgets('Layar lebar tidak menampilkan ringkasan nol saat galat',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[contohLaporan()],
+        gagalMuat: true,
+      );
+      await masukKeBeranda(tester);
+
+      // Susunannya memang dua kolom di layar lebar, jadi galat harus diuji
+      // di susunan itu juga — bukan hanya di ponsel.
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal memuat laporan'), findsOneWidget);
+      // Panel ringkasan tidak boleh muncul: angka nol akan terbaca sebagai
+      // "belum ada laporan", bukan "gagal memuat".
+      expect(find.text('Ringkasan'), findsNothing);
+
+      layanan.aturSimulasiGagal(gagalMuat: false);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Coba lagi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal memuat laporan'), findsNothing);
+      expect(find.text('Ringkasan'), findsOneWidget);
+    });
+
+    testWidgets('Hapus laporan saat jaringan putus mempertahankan data',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(laporanAwal: <Laporan>[contohLaporan()]);
+      await bukaLaporanSaya(tester);
+
+      layanan.aturSimulasiGagal(gagalTulis: true);
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Tidak dapat terhubung ke Firestore. '
+            'Periksa koneksi internet.'),
+        findsOneWidget,
+      );
+      // Yang gagal di server tidak boleh hilang dari layar. Daftar tetap
+      // bersumber dari stream, bukan dari penghapusan lokal yang optimistis.
+      expect(layanan.semua.length, 1);
+      expect(find.text('Gedung A'), findsOneWidget);
+    });
+  });
 }

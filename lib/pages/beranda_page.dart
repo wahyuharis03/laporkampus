@@ -36,6 +36,15 @@ class _BerandaPageState extends State<BerandaPage> {
   Stream<List<Laporan>>? _stream;
   Stream<String?>? _nama;
 
+  /// Berapa kali pengguna menekan "Coba lagi".
+  ///
+  /// Dipakai sebagai `ValueKey` pada [StreamBuilder] daftar laporan. Kunci
+  /// ini bukan syarat mutlak: [_muatUlang] juga membuat objek stream baru,
+  /// dan StreamBuilder sudah berlangganan ulang saat objeknya berganti.
+  /// Kunci dipasang supaya pemulihan tidak bergantung pada detail itu
+  /// (materi Minggu 14 slide 11).
+  int _percobaan = 0;
+
   /// Lebar kolom isi. Dipakai juga oleh AppBar supaya judulnya sejajar.
   static const double _lebarKonten = 1000;
 
@@ -61,7 +70,11 @@ class _BerandaPageState extends State<BerandaPage> {
   void _muatUlang() {
     final LayananData layanan = LingkupData.of(context).layanan;
     setState(() {
+      _percobaan++;
+      // Dua langganan dibuat ulang, bukan hanya daftar laporan: gangguan
+      // jaringan yang membuat daftar gagal juga membuat sapaan gagal.
       _stream = layanan.streamLaporanSaya(widget.uid);
+      _nama = layanan.streamNamaPengguna(widget.uid);
     });
   }
 
@@ -116,6 +129,7 @@ class _BerandaPageState extends State<BerandaPage> {
         ],
       ),
       body: StreamBuilder<List<Laporan>>(
+        key: ValueKey<int>(_percobaan),
         stream: _stream,
         builder: (
           BuildContext context,
@@ -178,11 +192,19 @@ class _BerandaPageState extends State<BerandaPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
-                                  Muncul(
-                                    indeks: 1,
-                                    child: _PanelRingkasan(data: data),
-                                  ),
-                                  const SizedBox(height: jarakSedang),
+                                  // Panel ringkasan disembunyikan saat galat,
+                                  // sama seperti baris ringkasan pada susunan
+                                  // bertumpuk. Tanpa ini, donat dan angka nol
+                                  // tampil seolah-olah "belum ada laporan",
+                                  // padahal datanya gagal dimuat — dua keadaan
+                                  // yang sangat berbeda artinya bagi pengguna.
+                                  if (galat == null)
+                                    Muncul(
+                                      indeks: 1,
+                                      child: _PanelRingkasan(data: data),
+                                    ),
+                                  if (galat == null)
+                                    const SizedBox(height: jarakSedang),
                                   const Muncul(
                                     indeks: 2,
                                     jarak: 10,

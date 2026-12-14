@@ -145,6 +145,7 @@ Setiap kebutuhan → berkas pelaksana → bukti uji.
 | BR-06 Field audit | `firestore.rules` | Widget test *Perubahan tersimpan dan field audit tetap utuh*; kasus 3 `tabel-uji-crud.md` |
 | F-08 Navigasi responsif | `pages/halaman_utama.dart` | Widget test *Layar lebar memakai NavigationRail*, *Satu pohon widget, dua tata letak* |
 | F-09 Firestore | `layanan/layanan_firestore.dart` | 11 kasus di `tabel-uji-crud.md` |
+| Ketahanan koneksi gagal | `widgets/keadaan_kosong.dart`, `pages/laporan_saya_page.dart`, `pages/beranda_page.dart` | 6 widget test grup *Kondisi koneksi gagal*; 4 bug di `BUG_LOG.md` |
 | Sesi dan keluar | `layanan/auth_memori.dart`, `pages/cek_status_login.dart` | Widget test *Tombol Keluar mengembalikan pengguna ke halaman login*, *Gerbang langsung membuka Beranda saat sesi masih ada* |
 
 **Cara membaca tabel ini.** Satu baris tanpa bukti berarti kebutuhan itu belum

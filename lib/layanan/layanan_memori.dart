@@ -4,6 +4,24 @@ import '../data/data_laporan.dart';
 import '../domain/aturan_laporan.dart';
 import 'layanan_data.dart';
 
+/// Kegagalan koneksi buatan, dipakai untuk menguji keadaan offline.
+///
+/// Teksnya sengaja meniru `FirebaseException` dengan kode `unavailable`,
+/// karena itulah yang dilempar Firestore saat jaringan putus. Dengan begitu
+/// [pesanDariGalat] memetakan galat tiruan ini ke kalimat yang **persis
+/// sama** dengan yang dilihat pengguna sungguhan — bukan kalimat karangan
+/// yang hanya hidup di dalam test.
+///
+/// Kelas ini tidak menyentuh Firebase sama sekali, jadi aman diimpor
+/// berkas test mana pun.
+class GalatSimulasiKoneksi implements Exception {
+  const GalatSimulasiKoneksi();
+
+  @override
+  String toString() => 'FirebaseException ([firestore/unavailable] '
+      'Simulasi koneksi gagal dari LayananMemori.)';
+}
+
 /// Pelaksana [LayananData] di memori, khusus untuk widget test.
 ///
 /// Tanpa ini, Beranda yang membaca stream Firestore akan menghubungi jaringan
@@ -19,6 +37,8 @@ class LayananMemori implements LayananData {
     List<Ruang>? ruangAwal,
     this.uidAktif = 'uji-uid',
     String namaPengguna = 'Mahasiswa Uji',
+    this.gagalMuat = false,
+    this.gagalTulis = false,
   })  : _laporan = List<Laporan>.of(laporanAwal ?? const <Laporan>[]),
         _ruang = List<Ruang>.of(ruangAwal ?? const <Ruang>[]),
         _nama = namaPengguna;
@@ -28,6 +48,23 @@ class LayananMemori implements LayananData {
   final String uidAktif;
   String _nama;
   int _urut = 0;
+
+  /// Bila benar, setiap pembacaan melempar [GalatSimulasiKoneksi].
+  bool gagalMuat;
+
+  /// Bila benar, setiap penulisan melempar [GalatSimulasiKoneksi].
+  bool gagalTulis;
+
+  /// Menyalakan atau mematikan simulasi kegagalan di tengah pengujian.
+  ///
+  /// Inilah yang membuat "koneksi pulih" bisa diuji: mula-mula [gagalMuat]
+  /// dinyalakan untuk memunculkan keadaan galat, lalu dimatikan tepat
+  /// sebelum tombol "Coba lagi" ditekan (materi Minggu 14 slide 13).
+  /// Parameter yang tidak disebut dibiarkan seperti semula.
+  void aturSimulasiGagal({bool? gagalMuat, bool? gagalTulis}) {
+    if (gagalMuat != null) this.gagalMuat = gagalMuat;
+    if (gagalTulis != null) this.gagalTulis = gagalTulis;
+  }
 
   /// Pemicu perubahan. Tanpa ini, StreamBuilder tidak pernah menerima
   /// data baru setelah laporan ditambah atau diubah.
@@ -59,6 +96,10 @@ class LayananMemori implements LayananData {
 
   @override
   Stream<List<Laporan>> streamLaporanSaya(String uid) async* {
+    // Galat dilempar dari dalam `async*`, sehingga muncul sebagai peristiwa
+    // error pada stream — persis seperti StreamBuilder Firestore yang gagal.
+    if (gagalMuat) throw const GalatSimulasiKoneksi();
+
     // Nilai pertama dikirim langsung supaya StreamBuilder tidak menunggu
     // tanpa alasan; sisanya mengikuti setiap perubahan.
     yield _milik(uid);
@@ -67,6 +108,8 @@ class LayananMemori implements LayananData {
 
   @override
   Future<void> tambahLaporan(Laporan laporan) async {
+    if (gagalTulis) throw const GalatSimulasiKoneksi();
+
     _urut++;
     final Laporan calon = laporan.salin(
       id: 'uji-$_urut',
@@ -85,6 +128,8 @@ class LayananMemori implements LayananData {
     required String id,
     required Laporan data,
   }) async {
+    if (gagalTulis) throw const GalatSimulasiKoneksi();
+
     final int i = _laporan.indexWhere((Laporan l) => l.id == id);
     if (i < 0) {
       throw const OperasiDitolakException('Laporan sudah tidak ada.');
@@ -112,6 +157,8 @@ class LayananMemori implements LayananData {
 
   @override
   Future<void> hapusLaporan(String id) async {
+    if (gagalTulis) throw const GalatSimulasiKoneksi();
+
     final int i = _laporan.indexWhere((Laporan l) => l.id == id);
     if (i < 0) {
       throw const OperasiDitolakException('Laporan sudah tidak ada.');
@@ -129,6 +176,8 @@ class LayananMemori implements LayananData {
 
   @override
   Future<List<Ruang>> ambilRuang() async {
+    if (gagalMuat) throw const GalatSimulasiKoneksi();
+
     if (_ruang.isEmpty) {
       _ruang.addAll(daftarRuangAwal);
     }
@@ -137,12 +186,16 @@ class LayananMemori implements LayananData {
 
   @override
   Stream<String?> streamNamaPengguna(String uid) async* {
+    if (gagalMuat) throw const GalatSimulasiKoneksi();
+
     yield _nama;
     yield* _namaPerubahan.stream.map((_) => _nama);
   }
 
   @override
   Future<String?> ambilNamaPengguna(String uid) async {
+    if (gagalMuat) throw const GalatSimulasiKoneksi();
+
     final String rapi = _nama.trim();
     return rapi.isEmpty ? null : rapi;
   }

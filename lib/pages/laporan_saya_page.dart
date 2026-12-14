@@ -67,6 +67,21 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
   final TextEditingController _kendaliCari = TextEditingController();
   Stream<List<Laporan>>? _stream;
 
+  /// Berapa kali pengguna menekan "Coba lagi".
+  ///
+  /// Hanya dipakai sebagai `ValueKey` pada [StreamBuilder].
+  ///
+  /// Catatan jujur soal perlunya kunci ini: [StreamBuilder] sudah membuka
+  /// langganan baru bila objek `stream` yang diterimanya berbeda, dan
+  /// [_cobaLagi] memang membuat objek baru — jadi pada kode hari ini
+  /// pemulihan sebenarnya sudah berjalan tanpa kunci. Kunci dipasang supaya
+  /// hal itu tidak bergantung pada satu detail: begitu `LayananData` suatu
+  /// saat mengembalikan stream yang sama (mis. disimpan di cache), tanpa
+  /// kunci StreamBuilder akan tetap memakai langganan yang sudah berakhir
+  /// dengan galat. Dengan kunci, elemen lama dibuang dan dibangun ulang
+  /// (materi Minggu 14 slide 11).
+  int _percobaan = 0;
+
   @override
   void initState() {
     super.initState();
@@ -96,6 +111,19 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
   void _bersihkanPencarian() {
     _kendaliCari.clear();
     setState(() => _kataKunci = '');
+  }
+
+  /// Membuka langganan baru ke Firestore setelah pengguna menekan "Coba lagi".
+  ///
+  /// Dua hal dilakukan bersamaan: stream diganti dengan yang baru, dan
+  /// [_percobaan] dinaikkan supaya StreamBuilder dibangun ulang dari nol.
+  /// Yang pertama sudah cukup hari ini; yang kedua menjaga pemulihan tetap
+  /// bekerja bila kelak layanan mengembalikan stream yang sama.
+  void _cobaLagi() {
+    setState(() {
+      _percobaan++;
+      _stream = LingkupData.of(context).layanan.streamLaporanSaya(widget.uid);
+    });
   }
 
   void _bukaDetail(Laporan laporan) {
@@ -191,6 +219,7 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
           // Alasannya: angka pada chip harus dihitung dari daftar lengkap,
           // dan daftar lengkap itu baru tersedia di dalam snapshot.
           child: StreamBuilder<List<Laporan>>(
+            key: ValueKey<int>(_percobaan),
             stream: _stream,
             builder: (
               BuildContext context,
@@ -235,10 +264,15 @@ class _LaporanSayaPageState extends State<LaporanSayaPage> {
     List<Laporan> hasil,
   ) {
     if (snapshot.hasError) {
+      // Keadaan galat wajib punya jalan keluar. Sebelum Minggu 14 layar ini
+      // hanya menampilkan kalimat, sehingga pengguna yang kehilangan sinyal
+      // tidak bisa berbuat apa pun selain menutup aplikasi.
       return KeadaanKosong(
         ikon: Icons.cloud_off_outlined,
         pesan: 'Gagal memuat laporan',
         petunjuk: pesanDariGalat(snapshot.error!),
+        labelAksi: 'Coba lagi',
+        onAksi: _cobaLagi,
       );
     }
     if (snapshot.connectionState == ConnectionState.waiting) {
