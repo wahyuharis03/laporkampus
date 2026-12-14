@@ -123,7 +123,7 @@ grep -rn "firebase_auth\|cloud_firestore" lib/pages/   # harus kosong
 ### Mengapa tiga berkas per layanan
 
 Setiap layanan punya kontrak, pelaksana Firebase, dan tiruan memori. Tiruan itu
-bukan kemewahan: tanpa `LayananMemori` dan `AuthMemori`, 76 test akan
+bukan kemewahan: tanpa `LayananMemori` dan `AuthMemori`, 102 test akan
 menghubungi jaringan dan gagal. Pemisahan ini juga yang membuat alur
 masuk/keluar bisa diuji — sebelumnya tidak bisa, karena autentikasi berupa
 kelas statis.
@@ -157,6 +157,8 @@ JOIN; menyalin nama ruang membuat daftar cukup sekali baca (denormalisasi).
 | 10 | Firestore: `users`/`ruang`/`laporan`, stream, data master | Selesai |
 | 11 | CRUD ubah/hapus, kepemilikan, aturan keamanan | Selesai |
 | 13 | Pencarian, filter berangka, tata letak responsif, unit test | Selesai |
+| 14 | Pengujian empat kondisi, Bug Log P0/P1/P2, pemulihan galat | Selesai |
+| 15 | Multi-role RBAC, dashboard KPI, alasan penolakan | Selesai |
 | — | Publikasi ke Firebase Hosting | Selesai |
 | — | Autentikasi jadi antarmuka yang dapat diuji | Selesai |
 
@@ -172,8 +174,12 @@ Minggu 12 tidak tercatat karena pekan UAS tengah semester.
 - [x] Aturan keamanan Firestore, termasuk tiga field audit
 - [x] Pencarian empat kolom dan filter status berangka
 - [x] Tata letak responsif 412 / 768 / 1440 px
-- [x] 76 test tanpa menghubungi Firebase
+- [x] 102 test tanpa menghubungi Firebase
 - [x] Publikasi `web.app` dengan header cache yang benar
+- [x] Empat kondisi uji tercakup, termasuk pemulihan koneksi gagal
+- [x] Multi-role pemohon/admin dengan RBAC tiga lapis
+- [x] Dashboard KPI bisnis dari fungsi murni yang di-unit-test
+- [x] Alasan penolakan wajib, terbaca kembali oleh pemohon
 - [ ] Unggah foto kerusakan (F-10)
 - [ ] Dashboard petugas Sarpras (F-11)
 

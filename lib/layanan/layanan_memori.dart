@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import '../data/data_laporan.dart';
+import '../data/data_pengguna.dart';
+import '../domain/aturan_keputusan.dart';
 import '../domain/aturan_laporan.dart';
 import 'layanan_data.dart';
 
@@ -37,16 +39,19 @@ class LayananMemori implements LayananData {
     List<Ruang>? ruangAwal,
     this.uidAktif = 'uji-uid',
     String namaPengguna = 'Mahasiswa Uji',
+    String peranAwal = peranPemohon,
     this.gagalMuat = false,
     this.gagalTulis = false,
   })  : _laporan = List<Laporan>.of(laporanAwal ?? const <Laporan>[]),
         _ruang = List<Ruang>.of(ruangAwal ?? const <Ruang>[]),
-        _nama = namaPengguna;
+        _nama = namaPengguna,
+        _peran = peranAwal;
 
   final List<Laporan> _laporan;
   final List<Ruang> _ruang;
   final String uidAktif;
   String _nama;
+  String _peran;
   int _urut = 0;
 
   /// Bila benar, setiap pembacaan melempar [GalatSimulasiKoneksi].
@@ -70,8 +75,12 @@ class LayananMemori implements LayananData {
   /// data baru setelah laporan ditambah atau diubah.
   final StreamController<void> _perubahan = StreamController<void>.broadcast();
 
-  /// Pemicu terpisah untuk nama pengguna, supaya sapaan Beranda ikut
-  /// berubah tanpa harus memuat ulang daftar laporan.
+  /// Pemicu terpisah untuk dokumen profil pengguna, supaya sapaan Beranda
+  /// dan gerbang peran ikut berubah tanpa harus memuat ulang daftar laporan.
+  ///
+  /// Nama dan peran berada pada dokumen yang sama, jadi keduanya memakai
+  /// satu pemicu. Memisahkannya menjadi dua hanya akan membuat satu
+  /// perubahan dokumen memancarkan dua peristiwa.
   final StreamController<void> _namaPerubahan =
       StreamController<void>.broadcast();
 
@@ -104,6 +113,24 @@ class LayananMemori implements LayananData {
     // tanpa alasan; sisanya mengikuti setiap perubahan.
     yield _milik(uid);
     yield* _perubahan.stream.map((_) => _milik(uid));
+  }
+
+  @override
+  Stream<List<Laporan>> streamSemuaLaporan() async* {
+    if (gagalMuat) throw const GalatSimulasiKoneksi();
+
+    yield _semuaTerurut();
+    yield* _perubahan.stream.map((_) => _semuaTerurut());
+  }
+
+  List<Laporan> _semuaTerurut() {
+    final List<Laporan> hasil = List<Laporan>.of(_laporan);
+    hasil.sort((Laporan a, Laporan b) {
+      final DateTime waktuA = a.dibuatPada ?? a.tanggal;
+      final DateTime waktuB = b.dibuatPada ?? b.tanggal;
+      return waktuB.compareTo(waktuA);
+    });
+    return hasil;
   }
 
   @override
@@ -185,6 +212,45 @@ class LayananMemori implements LayananData {
   }
 
   @override
+  Future<void> simpanKetersediaanRuang({
+    required String idRuang,
+    required bool tersedia,
+  }) async {
+    if (gagalTulis) throw const GalatSimulasiKoneksi();
+
+    final int i = _ruang.indexWhere((Ruang r) => r.idRuang == idRuang);
+    if (i < 0) {
+      throw const OperasiDitolakException('Ruang tidak ditemukan.');
+    }
+    _ruang[i] = _ruang[i].salin(tersedia: tersedia);
+  }
+
+  @override
+  Future<void> putuskanLaporan({
+    required String id,
+    required String status,
+    required String catatan,
+    required String olehUid,
+  }) async {
+    if (gagalTulis) throw const GalatSimulasiKoneksi();
+
+    final int i = _laporan.indexWhere((Laporan l) => l.id == id);
+    if (i < 0) {
+      throw const OperasiDitolakException('Laporan sudah tidak ada.');
+    }
+
+    final Laporan lama = _laporan[i];
+    pastikanKeputusanSah(laporan: lama, statusBaru: status, catatan: catatan);
+
+    _laporan[i] = lama.salin(
+      status: status,
+      catatanAdmin: catatan.trim(),
+      diubahPada: DateTime.now(),
+    );
+    _pancarkan();
+  }
+
+  @override
   Stream<String?> streamNamaPengguna(String uid) async* {
     if (gagalMuat) throw const GalatSimulasiKoneksi();
 
@@ -206,6 +272,33 @@ class LayananMemori implements LayananData {
     required String nama,
   }) async {
     _nama = nama.trim();
+    if (!_namaPerubahan.isClosed) _namaPerubahan.add(null);
+  }
+
+  @override
+  Stream<Pengguna?> streamPenggunaAktif(String uid) async* {
+    if (gagalMuat) throw const GalatSimulasiKoneksi();
+
+    yield _penggunaUntuk(uid);
+    yield* _namaPerubahan.stream.map((_) => _penggunaUntuk(uid));
+  }
+
+  Pengguna? _penggunaUntuk(String uid) {
+    // Hanya satu akun yang hidup di dalam tiruan ini. UID lain dianggap
+    // belum punya dokumen profil, sama seperti Firestore yang mengembalikan
+    // null untuk dokumen yang tidak ada.
+    if (uid != uidAktif) return null;
+    return Pengguna(uid: uid, nama: _nama, peran: _peran);
+  }
+
+  /// Mengubah peran akun tiruan di tengah pengujian.
+  ///
+  /// Padanan dari mengubah field `peran` di Firebase Console: satu-satunya
+  /// cara yang sah untuk menjadikan seseorang admin (materi Minggu 15
+  /// slide 7). Tidak ada method setara di [LayananData], karena aplikasi
+  /// memang tidak boleh menaikkan peran sendiri.
+  void aturPeran(String peran) {
+    _peran = peran;
     if (!_namaPerubahan.isClosed) _namaPerubahan.add(null);
   }
 }

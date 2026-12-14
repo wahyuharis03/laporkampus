@@ -6,57 +6,127 @@ rules_version = '2';
 // tempel isi file ini -> Publish. Aturan berlaku dalam hitungan detik.
 //
 // Isi file ini adalah versi yang diperbaiki dari aturan contoh pada modul
-// Minggu 10. Perbedaannya dijelaskan di docs/tabel-uji-crud.md bagian
-// "Aturan keamanan".
+// Minggu 10, lalu diperluas pada Minggu 15 dengan RBAC. Perbedaannya
+// dijelaskan di docs/tabel-uji-crud.md bagian "Aturan keamanan" dan di
+// docs/BUG_LOG.md.
 //
 // Ringkasan hak akses:
-//   users/{uid}  : hanya pemilik dokumen yang boleh membaca dan menulis.
+//   users/{uid}  : pemilik membaca dan menulis profilnya sendiri. Field
+//                  `peran` tidak dapat dinaikkan sendiri. Admin boleh
+//                  membaca profil siapa pun (belum dipakai UI, tetapi
+//                  dibutuhkan bila kelak ada daftar pelapor).
 //   ruang        : semua pengguna masuk boleh membaca; menulis hanya untuk
-//                  mengisi data awal, dan hanya pada sembilan id yang dikenal.
+//                  mengisi data awal pada sembilan id yang dikenal; admin
+//                  hanya boleh mengubah field `tersedia`.
 //   laporan      : semua pengguna masuk boleh membaca (dibutuhkan oleh
 //                  pemeriksaan laporan ganda yang membaca lintas pengguna),
-//                  tetapi menulis hanya pada dokumen miliknya sendiri.
+//                  menulis hanya pada dokumen miliknya sendiri, dan hanya
+//                  admin yang boleh mengubah status.
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function sudahMasuk() {
+      return request.auth != null;
+    }
+
+    // Menjawab "apakah pemanggil admin" dengan membaca dokumen profilnya.
+    //
+    // Pemeriksaan `exists` wajib lebih dulu. Tanpa itu, `get()` pada dokumen
+    // yang tidak ada mengembalikan null, dan `.data.peran` pada null
+    // menggagalkan seluruh aturan — termasuk untuk pengguna biasa yang
+    // memang belum punya profil.
+    //
+    // `'peran' in ...` juga wajib, dan bukan sekadar kehati-hatian: dokumen
+    // yang dibuat sebelum Minggu 15 belum punya field itu. Membaca field
+    // yang tidak ada menghasilkan galat, dan galat pada aturan berarti
+    // permintaan ditolak — akun lama bisa kehilangan hak yang seharusnya ia
+    // punya. Dengan pemeriksaan ini, tidak adanya `peran` berarti "bukan
+    // admin", bukan "gagal".
+    //
+    // `get()` yang sama dipanggil dua kali. Firestore menyimpan hasilnya
+    // untuk satu penilaian, jadi dokumen tetap dibaca sekali.
+    function adalahAdmin() {
+      return sudahMasuk()
+             && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+             && 'peran' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+             && get(/databases/$(database)/documents/users/$(request.auth.uid))
+                  .data.peran == 'admin';
+    }
+
     // ---------------------------------------------------------------
-    // users/{uid} -- profil pengguna (nama yang dipakai untuk sapaan).
+    // users/{uid} -- profil pengguna, termasuk perannya.
     // ---------------------------------------------------------------
     match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
+      allow read: if sudahMasuk() && (request.auth.uid == uid || adalahAdmin());
 
       // create dan update dipisah dari delete dengan sengaja. Pada delete,
       // request.resource bernilai null, sehingga syarat yang membaca
       // request.resource.data akan selalu gagal dan penghapusan profil
       // ditolak tanpa penjelasan.
-      allow create, update: if request.auth != null
-                            && request.auth.uid == uid
-                            && request.resource.data.nama is string
-                            && request.resource.data.nama.size() > 0;
+      //
+      // Anti-escalation, lapis ketiga: aplikasi selalu menulis 'pemohon'
+      // saat membuat profil, tetapi aturan ini tetap memeriksanya. Kalau
+      // hanya aplikasi yang memeriksa, siapa pun bisa memanggil REST API
+      // langsung dan mendaftarkan diri sebagai admin.
+      allow create: if sudahMasuk()
+                    && request.auth.uid == uid
+                    && request.resource.data.nama is string
+                    && request.resource.data.nama.size() > 0
+                    && request.resource.data.peran == 'pemohon';
 
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      // `peran` dibandingkan dengan nilai LAMA, jadi pengguna boleh
+      // memperbarui namanya tetapi tidak boleh mengubah perannya sendiri.
+      // Penetapan admin dilakukan lewat Firebase Console, yang memakai
+      // kredensial pemilik project dan tidak tunduk pada aturan ini.
+      //
+      // Dua cabang ditulis terpisah, bukan satu perbandingan langsung,
+      // karena dokumen lama belum punya field `peran`. Cabang pertama
+      // menjaga agar dokumen tanpa `peran` tetap tanpa `peran` — tanpa
+      // cabang itu, akun lama justru bisa **menambahkan** `peran: 'admin'`
+      // ke dokumennya sendiri, dan itu justru celah yang hendak ditutup.
+      allow update: if sudahMasuk()
+                    && request.auth.uid == uid
+                    && request.resource.data.nama is string
+                    && request.resource.data.nama.size() > 0
+                    && (
+                         (!('peran' in resource.data)
+                          && !('peran' in request.resource.data))
+                         ||
+                         (('peran' in resource.data)
+                          && ('peran' in request.resource.data)
+                          && request.resource.data.peran == resource.data.peran)
+                       );
+
+      allow delete: if sudahMasuk() && request.auth.uid == uid;
     }
 
     // ---------------------------------------------------------------
     // ruang -- data master lokasi (sembilan dokumen, diisi sekali).
     // ---------------------------------------------------------------
     match /ruang/{ruangId} {
-      allow read: if request.auth != null;
+      allow read: if sudahMasuk();
 
       // Pengisian awal dilakukan dari aplikasi saat koleksi masih kosong.
       // Karena `create` hanya berlaku bila dokumen belum ada, aturan ini
       // tidak bisa dipakai untuk menimpa data yang sudah terisi.
-      //
-      // `update` dan `delete` sengaja tidak diberikan: data master hanya
-      // boleh diubah lewat Firebase Console oleh pengelola.
-      allow create: if request.auth != null
+      allow create: if sudahMasuk()
                     && ruangId in ['GEDUNG-A', 'GEDUNG-B', 'GEDUNG-C',
                                    'GEDUNG-D', 'GEDUNG-E', 'GEDUNG-F',
                                    'GEDUNG-G', 'PERPUS-1', 'PERPUS-2']
                     && request.resource.data.keys().hasOnly(
-                         ['namaRuang', 'gedung', 'lantai'])
+                         ['namaRuang', 'gedung', 'lantai', 'tersedia'])
                     && request.resource.data.namaRuang is string
                     && request.resource.data.namaRuang.size() > 0;
+
+      // Sejak Minggu 15 pengelola boleh menandai ruang sedang diperbaiki.
+      // Yang boleh berubah hanya `tersedia`: nama, gedung, dan lantai
+      // dibandingkan dengan nilai lama, sehingga sakelar di layar admin
+      // tidak bisa dipakai untuk mengganti data master.
+      allow update: if adalahAdmin()
+                    && request.resource.data.tersedia is bool
+                    && request.resource.data.namaRuang == resource.data.namaRuang
+                    && request.resource.data.gedung == resource.data.gedung
+                    && request.resource.data.lantai == resource.data.lantai;
     }
 
     // ---------------------------------------------------------------
@@ -67,46 +137,89 @@ service cloud.firestore {
       // pada layanan_firestore.dart menanyakan "apakah ruang, kategori,
       // dan tanggal ini sudah dilaporkan siapa pun?". Tanpa izin baca
       // menyeluruh, pertanyaan itu gagal dengan permission-denied.
-      // Isolasi tampilan tetap dijaga oleh query where(pelaporUid == uid).
-      allow read: if request.auth != null;
+      // Isolasi tampilan tetap dijaga oleh query where(pelaporUid == uid)
+      // pada layar pemohon, dan layar admin memang perlu melihat semuanya.
+      allow read: if sudahMasuk();
 
       // --- Tambah -----------------------------------------------------
       // Pelapor harus dirinya sendiri, status awal selalu Menunggu, dan
-      // waktu dibuat diisi server (bukan dari jam perangkat).
-      allow create: if request.auth != null
+      // waktu dibuat diisi server (bukan dari jam perangkat). `catatanAdmin`
+      // wajib ada sejak awal walau kosong, supaya bentuk dokumennya seragam.
+      allow create: if sudahMasuk()
                     && request.resource.data.pelaporUid == request.auth.uid
                     && request.resource.data.status == 'Menunggu'
+                    && request.resource.data.catatanAdmin == ''
                     && request.resource.data.dibuatPada == request.time
                     && request.resource.data.jumlahUnit is int
                     && request.resource.data.jumlahUnit >= 1
                     && request.resource.data.keys().hasOnly(
                          ['pelaporUid', 'ruangId', 'lokasi', 'kategori',
                           'urgensi', 'tanggal', 'jumlahUnit', 'deskripsi',
-                          'status', 'dibuatPada']);
+                          'status', 'catatanAdmin', 'dibuatPada']);
 
       // --- Ubah -------------------------------------------------------
-      // Hanya pemilik, hanya selagi statusnya Menunggu. Tiga field audit
-      // dibandingkan dengan nilai LAMA, sehingga pemilik pun tidak dapat
-      // memindahkan laporan ke akun lain, menaikkan statusnya sendiri,
-      // atau memalsukan tanggal dibuat.
+      // Dua jalur yang sah, dan tidak ada jalur ketiga:
+      //
+      // 1. Pemilik, selagi statusnya Menunggu. Tiga field audit
+      //    dibandingkan dengan nilai LAMA, sehingga pemilik pun tidak dapat
+      //    memindahkan laporan ke akun lain, menaikkan statusnya sendiri,
+      //    atau memalsukan tanggal dibuat.
+      // 2. Admin yang memutuskan. Status lama harus masih terbuka
+      //    (Menunggu atau Diproses) dan status baru harus salah satu dari
+      //    tiga keputusan. Seluruh isi laporan dibandingkan dengan nilai
+      //    lama, jadi admin hanya dapat menyentuh status dan catatan.
+      //    Penolakan wajib beralasan minimal 5 karakter; angka ini sama
+      //    dengan `panjangAlasanMinimal` di lib/domain/aturan_keputusan.dart.
       //
       // request.resource.data selalu ada pada update; yang bisa null
       // adalah resource (dokumen lama) pada operasi delete. Itulah
       // sebabnya delete punya blok sendiri di bawah.
-      allow update: if request.auth != null
-                    && resource.data.pelaporUid == request.auth.uid
-                    && resource.data.status == 'Menunggu'
-                    && request.resource.data.pelaporUid == resource.data.pelaporUid
-                    && request.resource.data.status == resource.data.status
-                    && request.resource.data.dibuatPada == resource.data.dibuatPada
-                    && request.resource.data.jumlahUnit is int
-                    && request.resource.data.jumlahUnit >= 1;
+      allow update: if sudahMasuk() && (
+        (
+          resource.data.pelaporUid == request.auth.uid
+          && resource.data.status == 'Menunggu'
+          && request.resource.data.pelaporUid == resource.data.pelaporUid
+          && request.resource.data.status == resource.data.status
+          && (
+               (!('catatanAdmin' in resource.data)
+                && !('catatanAdmin' in request.resource.data))
+               ||
+               (('catatanAdmin' in resource.data)
+                && ('catatanAdmin' in request.resource.data)
+                && request.resource.data.catatanAdmin
+                   == resource.data.catatanAdmin)
+             )
+          && request.resource.data.dibuatPada == resource.data.dibuatPada
+          && request.resource.data.jumlahUnit is int
+          && request.resource.data.jumlahUnit >= 1
+        )
+        ||
+        (
+          adalahAdmin()
+          && resource.data.status in ['Menunggu', 'Diproses']
+          && request.resource.data.status in ['Diproses', 'Selesai', 'Ditolak']
+          && request.resource.data.status != resource.data.status
+          && request.resource.data.catatanAdmin is string
+          && (request.resource.data.status != 'Ditolak'
+              || request.resource.data.catatanAdmin.size() >= 5)
+          && request.resource.data.pelaporUid == resource.data.pelaporUid
+          && request.resource.data.dibuatPada == resource.data.dibuatPada
+          && request.resource.data.ruangId == resource.data.ruangId
+          && request.resource.data.lokasi == resource.data.lokasi
+          && request.resource.data.kategori == resource.data.kategori
+          && request.resource.data.urgensi == resource.data.urgensi
+          && request.resource.data.tanggal == resource.data.tanggal
+          && request.resource.data.jumlahUnit == resource.data.jumlahUnit
+          && request.resource.data.deskripsi == resource.data.deskripsi
+        )
+      );
 
       // --- Hapus ------------------------------------------------------
       // Aturan pemilik dan status ditulis ulang, bukan diwarisi dari
       // blok update, karena Firestore menilai tiap operasi secara
-      // terpisah.
-      allow delete: if request.auth != null
+      // terpisah. Admin sengaja tidak diberi hak hapus: jejak laporan
+      // yang sudah diputuskan tetap dibutuhkan sebagai riwayat.
+      allow delete: if sudahMasuk()
                     && resource.data.pelaporUid == request.auth.uid
                     && resource.data.status == 'Menunggu';
     }

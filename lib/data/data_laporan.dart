@@ -24,6 +24,7 @@ class Laporan {
     required this.jumlahUnit,
     required this.deskripsi,
     required this.status,
+    this.catatanAdmin = '',
     this.dibuatPada,
     this.diubahPada,
   });
@@ -47,6 +48,13 @@ class Laporan {
   final String deskripsi;
   final String status;
 
+  /// Catatan pengelola saat memutuskan laporan.
+  ///
+  /// Wajib berisi alasan saat status menjadi [statusDitolak], supaya
+  /// pemohon tahu mengapa laporannya tidak dikerjakan dan tidak mengirim
+  /// ulang laporan yang sama. Untuk status lain boleh kosong.
+  final String catatanAdmin;
+
   /// Diisi server, bukan aplikasi, supaya jamnya tidak bisa dipalsukan.
   final DateTime? dibuatPada;
   final DateTime? diubahPada;
@@ -54,6 +62,14 @@ class Laporan {
   /// Hanya laporan berstatus Menunggu yang boleh diubah atau dihapus
   /// pemiliknya (materi Minggu 11 slide 9-10).
   bool get bisaDiubah => status == statusMenunggu;
+
+  /// Benar bila laporan sudah diputuskan pengelola, apa pun keputusannya.
+  ///
+  /// Dipakai layar admin untuk memisahkan antrean dari riwayat.
+  bool get sudahDiputuskan =>
+      status == statusDiproses ||
+      status == statusSelesai ||
+      status == statusDitolak;
 
   Laporan salin({
     String? id,
@@ -66,6 +82,7 @@ class Laporan {
     int? jumlahUnit,
     String? deskripsi,
     String? status,
+    String? catatanAdmin,
     DateTime? dibuatPada,
     DateTime? diubahPada,
   }) {
@@ -80,6 +97,7 @@ class Laporan {
       jumlahUnit: jumlahUnit ?? this.jumlahUnit,
       deskripsi: deskripsi ?? this.deskripsi,
       status: status ?? this.status,
+      catatanAdmin: catatanAdmin ?? this.catatanAdmin,
       dibuatPada: dibuatPada ?? this.dibuatPada,
       diubahPada: diubahPada ?? this.diubahPada,
     );
@@ -100,6 +118,11 @@ class Laporan {
       'jumlahUnit': jumlahUnit,
       'deskripsi': deskripsi,
       'status': status,
+      // Selalu ditulis, walau kosong. Kalau field ini hanya muncul saat
+      // admin memutuskan, aturan keamanan harus menerima dua bentuk
+      // dokumen yang berbeda; menulisnya sejak awal membuat bentuknya
+      // seragam.
+      'catatanAdmin': catatanAdmin,
     };
   }
 
@@ -132,6 +155,7 @@ class Laporan {
       jumlahUnit: (peta['jumlahUnit'] as num?)?.toInt() ?? 0,
       deskripsi: (peta['deskripsi'] as String?) ?? '',
       status: (peta['status'] as String?) ?? statusMenunggu,
+      catatanAdmin: (peta['catatanAdmin'] as String?) ?? '',
       dibuatPada: _keWaktu(peta['dibuatPada']),
       diubahPada: _keWaktu(peta['diubahPada']),
     );
@@ -155,6 +179,7 @@ class Ruang {
     required this.namaRuang,
     required this.gedung,
     required this.lantai,
+    this.tersedia = true,
   });
 
   final String idRuang;
@@ -162,11 +187,30 @@ class Ruang {
   final String gedung;
   final String lantai;
 
+  /// Benar bila ruang sedang dapat dipakai.
+  ///
+  /// Sejak Minggu 15 pengelola bisa menandai ruang yang sedang diperbaiki,
+  /// sehingga pelapor tahu tempat itu belum bisa dipakai. Nilai bawaannya
+  /// benar supaya dokumen ruang lama (yang belum punya field ini) tetap
+  /// terbaca sebagai tersedia, tanpa perlu migrasi data.
+  final bool tersedia;
+
+  Ruang salin({bool? tersedia}) {
+    return Ruang(
+      idRuang: idRuang,
+      namaRuang: namaRuang,
+      gedung: gedung,
+      lantai: lantai,
+      tersedia: tersedia ?? this.tersedia,
+    );
+  }
+
   Map<String, dynamic> kePeta() {
     return <String, dynamic>{
       'namaRuang': namaRuang,
       'gedung': gedung,
       'lantai': lantai,
+      'tersedia': tersedia,
     };
   }
 
@@ -176,6 +220,7 @@ class Ruang {
       namaRuang: (peta['namaRuang'] as String?) ?? id,
       gedung: (peta['gedung'] as String?) ?? '',
       lantai: (peta['lantai'] as String?) ?? '',
+      tersedia: (peta['tersedia'] as bool?) ?? true,
     );
   }
 }
@@ -261,14 +306,21 @@ const List<String> daftarUrgensi = <String>[
 ];
 
 /// Status yang dipakai di seluruh aplikasi.
+///
+/// Empat status, dua di antaranya keputusan pengelola. [statusDitolak]
+/// ditambahkan pada Minggu 15 bersama peran admin: tanpa status itu,
+/// laporan yang tidak akan dikerjakan menggantung selamanya di "Menunggu",
+/// dan pemohon mengira laporannya masih diantre.
 const String statusMenunggu = 'Menunggu';
 const String statusDiproses = 'Diproses';
 const String statusSelesai = 'Selesai';
+const String statusDitolak = 'Ditolak';
 
 const List<String> daftarStatus = <String>[
   statusMenunggu,
   statusDiproses,
   statusSelesai,
+  statusDitolak,
 ];
 
 /// Format tanggal ringkas tanpa paket tambahan, mis. "30 Okt 2026".

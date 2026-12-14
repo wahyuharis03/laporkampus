@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../layanan/auth_layanan.dart';
 import '../layanan/lingkup_data.dart';
 import '../theme/app_theme.dart';
-import 'halaman_utama.dart';
+import 'gerbang_peran.dart';
 import 'login_page.dart';
 
 /// Gerbang status login (materi Minggu 9 slide 17).
@@ -12,11 +12,18 @@ import 'login_page.dart';
 /// memilih halaman yang sesuai, sehingga tidak ada Navigator setelah login
 /// berhasil. Efek sampingnya: sesi bertahan saat halaman di-refresh.
 ///
-/// Sejak Minggu 10 halaman ini juga meneruskan UID pengguna ke HalamanUtama,
-/// supaya Beranda dan Laporan Saya dapat menyaring dokumen miliknya sendiri.
+/// Sejak Minggu 10 halaman ini juga meneruskan UID pengguna ke halaman
+/// berikutnya, supaya Beranda dan Laporan Saya dapat menyaring dokumen
+/// miliknya sendiri.
 ///
 /// Sejak celah autentikasi ditutup, halaman ini tidak lagi mengenal tipe
 /// `User` milik Firebase — hanya [PenggunaAuth] dari lapisan layanan.
+///
+/// Sejak Minggu 15 tujuannya bukan lagi [HalamanUtama] melainkan
+/// [GerbangPeran]. Pemisahan itu disengaja: halaman ini hanya menjawab
+/// "sudah masuk atau belum", sedangkan "sebagai apa" dijawab gerbang peran.
+/// Menggabungkan keduanya akan membuat satu widget menangani dua pertanyaan
+/// sekaligus, dan keduanya jadi sulit diuji sendiri-sendiri.
 class CekStatusLogin extends StatelessWidget {
   const CekStatusLogin({super.key});
 
@@ -37,7 +44,7 @@ class CekStatusLogin extends StatelessWidget {
 
         final PenggunaAuth? pengguna = snapshot.data;
         if (pengguna != null) {
-          return HalamanUtama(uid: pengguna.uid);
+          return GerbangPeran(uid: pengguna.uid);
         }
 
         return const LoginPage();

@@ -383,6 +383,64 @@ class _IsiDetail extends StatelessWidget {
           ),
         ),
         const SizedBox(height: jarakBesar),
+        // Catatan pengelola hanya muncul bila ada isinya. Menampilkan kotak
+        // kosong berjudul "Catatan pengelola" pada laporan yang belum
+        // diputuskan akan membuat pemohon mengira ada pesan yang gagal
+        // dimuat.
+        if (laporan.catatanAdmin.isNotEmpty) ...<Widget>[
+          const Text(
+            'Catatan pengelola',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: teksUtama,
+            ),
+          ),
+          const SizedBox(height: jarakKecil),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(jarakSedang),
+            decoration: BoxDecoration(
+              color: (laporan.status == statusDitolak
+                      ? warnaGalat
+                      : warnaBerhasil)
+                  .withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(radiusKartu),
+              border: Border.all(
+                color: (laporan.status == statusDitolak
+                        ? warnaGalat
+                        : warnaBerhasil)
+                    .withValues(alpha: 0.18),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(
+                  laporan.status == statusDitolak
+                      ? Icons.report_gmailerrorred_outlined
+                      : Icons.sticky_note_2_outlined,
+                  size: 18,
+                  color: laporan.status == statusDitolak
+                      ? warnaGalat
+                      : warnaBerhasil,
+                ),
+                const SizedBox(width: jarakKecil),
+                Expanded(
+                  child: Text(
+                    laporan.catatanAdmin,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.6,
+                      color: teksUtama,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: jarakBesar),
+        ],
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(

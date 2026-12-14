@@ -20,6 +20,8 @@ class LabelStatus extends StatelessWidget {
         return warnaBerhasil;
       case statusDiproses:
         return maroon;
+      case statusDitolak:
+        return warnaGalat;
       default:
         return warnaMenunggu;
     }

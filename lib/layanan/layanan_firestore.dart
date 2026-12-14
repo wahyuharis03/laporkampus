@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../data/data_laporan.dart';
+import '../data/data_pengguna.dart';
+import '../domain/aturan_keputusan.dart';
 import '../domain/aturan_laporan.dart';
 import 'layanan_data.dart';
 
@@ -36,20 +38,37 @@ class LayananFirestore implements LayananData {
     // kolom berbeda menuntut indeks komposit yang butuh beberapa menit
     // dibuat; pengurutan dilakukan di Dart supaya layar langsung tampil
     // (materi Minggu 10).
-    return _laporanRef.where('pelaporUid', isEqualTo: uid).snapshots().map(
-      (QuerySnapshot<Map<String, dynamic>> snap) {
-        final List<Laporan> hasil = snap.docs
-            .map((QueryDocumentSnapshot<Map<String, dynamic>> d) =>
-                Laporan.dariPeta(d.id, d.data()))
-            .toList();
-        hasil.sort((Laporan a, Laporan b) {
-          final DateTime waktuA = a.dibuatPada ?? a.tanggal;
-          final DateTime waktuB = b.dibuatPada ?? b.tanggal;
-          return waktuB.compareTo(waktuA);
-        });
-        return hasil;
-      },
-    );
+    return _laporanRef
+        .where('pelaporUid', isEqualTo: uid)
+        .snapshots()
+        .map(_keDaftarTerurut);
+  }
+
+  @override
+  Stream<List<Laporan>> streamSemuaLaporan() {
+    return _laporanRef.snapshots().map(_keDaftarTerurut);
+  }
+
+  /// Mengubah snapshot menjadi daftar terurut, terbaru lebih dulu.
+  ///
+  /// Dipakai dua stream sekaligus (milik sendiri dan seluruh laporan)
+  /// supaya urutannya tidak mungkin berbeda antara layar pemohon dan layar
+  /// pengelola. Pengurutan dilakukan di Dart, bukan `orderBy`, karena
+  /// `orderBy` pada `dibuatPada` menuntut indeks dan tidak bisa dipakai
+  /// bersama `where('pelaporUid', ...)` tanpa indeks komposit.
+  List<Laporan> _keDaftarTerurut(
+    QuerySnapshot<Map<String, dynamic>> snap,
+  ) {
+    final List<Laporan> hasil = snap.docs
+        .map((QueryDocumentSnapshot<Map<String, dynamic>> d) =>
+            Laporan.dariPeta(d.id, d.data()))
+        .toList();
+    hasil.sort((Laporan a, Laporan b) {
+      final DateTime waktuA = a.dibuatPada ?? a.tanggal;
+      final DateTime waktuB = b.dibuatPada ?? b.tanggal;
+      return waktuB.compareTo(waktuA);
+    });
+    return hasil;
   }
 
   @override
@@ -108,11 +127,44 @@ class LayananFirestore implements LayananData {
     await ref.delete();
   }
 
+  @override
+  Future<void> putuskanLaporan({
+    required String id,
+    required String status,
+    required String catatan,
+    required String olehUid,
+  }) async {
+    final DocumentReference<Map<String, dynamic>> ref = _laporanRef.doc(id);
+    final DocumentSnapshot<Map<String, dynamic>> snap = await ref.get();
+
+    if (!snap.exists) {
+      throw const OperasiDitolakException(
+        'Laporan sudah tidak ada. Mungkin dihapus pemiliknya.',
+      );
+    }
+
+    final Laporan lama = Laporan.dariPeta(snap.id, snap.data()!);
+    pastikanKeputusanSah(
+      laporan: lama,
+      statusBaru: status,
+      catatan: catatan,
+    );
+
+    // Hanya tiga field yang ditulis. `update()` tidak menyentuh field lain,
+    // sehingga pelaporUid, dibuatPada, dan isi laporan tetap utuh — padanan
+    // aturan "field audit tidak boleh berubah" yang juga dipasang di
+    // Security Rules.
+    await ref.update(<String, dynamic>{
+      'status': status,
+      'catatanAdmin': catatan.trim(),
+      'diubahPada': FieldValue.serverTimestamp(),
+    });
+  }
+
   Future<void> _pastikanTidakDuplikat(
     Laporan calon, {
     String? abaikanId,
-  }) async {
-    final QuerySnapshot<Map<String, dynamic>> snap = await _laporanRef
+  }) async {    final QuerySnapshot<Map<String, dynamic>> snap = await _laporanRef
         .where('tanggal', isEqualTo: tanggalIso(calon.tanggal))
         .get();
 
@@ -157,6 +209,19 @@ class LayananFirestore implements LayananData {
   }
 
   @override
+  Future<void> simpanKetersediaanRuang({
+    required String idRuang,
+    required bool tersedia,
+  }) async {
+    // Hanya field `tersedia` yang ditulis. Nama dan lokasi ruang sengaja
+    // tidak ikut, supaya layar pengelola tidak bisa tanpa sengaja
+    // mengganti data master hanya karena satu sakelar ditekan.
+    await _ruangRef.doc(idRuang).update(<String, dynamic>{
+      'tersedia': tersedia,
+    });
+  }
+
+  @override
   Stream<String?> streamNamaPengguna(String uid) {
     return _db.collection('users').doc(uid).snapshots().map(
       (DocumentSnapshot<Map<String, dynamic>> snap) {
@@ -181,13 +246,45 @@ class LayananFirestore implements LayananData {
     required String uid,
     required String nama,
   }) async {
-    // merge: true supaya field lain pada dokumen yang sama tidak terhapus.
-    await _db.collection('users').doc(uid).set(
+    final DocumentReference<Map<String, dynamic>> ref =
+        _db.collection('users').doc(uid);
+    final DocumentSnapshot<Map<String, dynamic>> snap = await ref.get();
+
+    if (!snap.exists) {
+      // Dokumen baru selalu lahir sebagai pemohon. Ini lapisan aplikasi dari
+      // aturan anti-escalation; Security Rules memeriksa hal yang sama,
+      // karena lapisan ini bisa dilewati siapa pun yang memanggil REST API
+      // langsung.
+      await ref.set(<String, dynamic>{
+        'nama': nama.trim(),
+        'peran': peranPemohon,
+        'dibuatPada': FieldValue.serverTimestamp(),
+      });
+      return;
+    }
+
+    // Dokumen yang sudah ada tidak boleh ditulis ulang dengan peran baru:
+    // admin yang mengganti namanya akan turun menjadi pemohon. Karena itu
+    // `peran` tidak ikut disebut, dan `merge: true` menjaga field lain.
+    await ref.set(
       <String, dynamic>{
         'nama': nama.trim(),
         'diperbaruiPada': FieldValue.serverTimestamp(),
       },
       SetOptions(merge: true),
+    );
+  }
+
+  @override
+  Stream<Pengguna?> streamPenggunaAktif(String uid) {
+    return _db.collection('users').doc(uid).snapshots().map(
+      (DocumentSnapshot<Map<String, dynamic>> snap) {
+        final Map<String, dynamic>? peta = snap.data();
+        // Dokumen yang belum ada bukan galat: akun lama belum punya profil,
+        // dan pendaftaran baru menulisnya beberapa saat kemudian.
+        if (peta == null) return null;
+        return Pengguna.dariPeta(snap.id, peta);
+      },
     );
   }
 }

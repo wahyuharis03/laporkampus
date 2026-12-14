@@ -64,6 +64,7 @@ rancangan collection Firestore. Sumbernya ada di
 | [`docs/tabel-uji-login.md`](docs/tabel-uji-login.md) | 9 kasus uji login, hasil nyata dicatat |
 | [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | 11 kasus uji Firestore dan CRUD |
 | [`docs/tabel-uji-minggu-13.md`](docs/tabel-uji-minggu-13.md) | 13 kasus uji pencarian, filter, dan tata letak responsif |
+| [`docs/tabel-uji-minggu-15.md`](docs/tabel-uji-minggu-15.md) | 14 kasus uji multi-role, dashboard KPI, dan alur persetujuan |
 | [`docs/BUG_LOG.md`](docs/BUG_LOG.md) | 4 bug nyata yang ditemukan pada Minggu 14: prioritas P0/P1/P2, langkah reproduksi, perbaikan, test pengunci |
 
 Titik masuk yang paling berguna bila Anda baru membuka project ini:
@@ -121,10 +122,65 @@ AppBar di kiri logo profil.
 | H3   | Form Laporan   | Must      | Form 6 kolom dengan validasi; dipakai untuk tambah dan ubah |
 | H4   | Laporan Saya   | Must      | Daftar laporan, pencarian, filter status berangka, tata letak responsif |
 | H5   | Detail Laporan | Should    | Rincian satu laporan, dengan menu Ubah dan Hapus               |
+| A1   | Ringkasan Bisnis | Must    | Khusus admin: empat KPI, utilisasi per ruang, kesehatan aset   |
+| A2   | Persetujuan    | Must      | Khusus admin: antrean Menunggu/Diproses, setujui atau tolak    |
+| A3   | Kelola Ruang   | Should    | Khusus admin: menandai ruang sedang diperbaiki                 |
 
 Navigasi utama memakai `NavigationBar` di ponsel dan berubah menjadi  
 `NavigationRail` pada lebar layar ≥ 600 px. Menu yang sama dipakai di kedua  
-ukuran: **Beranda** dan **Laporan Saya**.
+ukuran: **Beranda** dan **Laporan Saya** untuk pemohon, **Ringkasan**,
+**Persetujuan**, dan **Ruang** untuk admin.
+
+## Peran pengguna dan RBAC
+
+Sejak Minggu 15 aplikasi punya dua peran, dan perpindahan antarmuka terjadi
+otomatis sesuai peran yang tersimpan di dokumen `users/{uid}`.
+
+| Peran | Bisa apa | Antarmuka |
+| ----- | -------- | --------- |
+| `pemohon` (bawaan) | Mengirim, mengubah, dan menghapus laporannya sendiri selama masih Menunggu; membaca catatan pengelola | Beranda, Laporan Saya |
+| `admin` | Semua di atas, ditambah memutuskan laporan siapa pun dan menandai ruang diperbaiki | Ringkasan Bisnis, Persetujuan, Kelola Ruang |
+
+Peran **tidak pernah dipilih pengguna**. Pendaftaran selalu menghasilkan
+`pemohon`. Untuk menjadikan seseorang admin:
+
+1. Buka Firebase Console → Firestore Database → koleksi `users`.
+2. Pilih dokumen dengan ID = UID akun tersebut.
+3. Ubah field `peran` dari `pemohon` menjadi `admin`, lalu simpan.
+4. Muat ulang aplikasi. `GerbangPeran` membaca ulang dokumen itu dan langsung
+   berpindah ke antarmuka pengelola tanpa perlu keluar-masuk.
+
+Keamanannya tiga lapis, dan ketiganya memeriksa hal yang sama:
+
+1. **UI** — `lib/pages/gerbang_peran.dart` memilih antarmuka.
+2. **Layanan** — `pastikanKeputusanSah` di `lib/domain/aturan_keputusan.dart`
+   menolak keputusan yang tidak sah sebelum data dikirim.
+3. **Security Rules** — `adalahAdmin()` di `firestore.rules` memeriksa peran
+   di server. Lapis inilah yang tidak bisa dilewati, karena lapisan pertama
+   dan kedua berjalan di perangkat pengguna.
+
+Menyembunyikan menu saja tidak cukup: siapa pun yang memanggil REST API
+langsung dapat mencoba menulis. Karena itu `firestore.rules` juga melarang
+pembuatan `peran: 'admin'` dari aplikasi dan melarang pengguna mengubah
+`peran` miliknya sendiri.
+
+## Alur persetujuan
+
+```
+Menunggu ──Proses──▶ Diproses ──Selesaikan──▶ Selesai
+    │                    │
+    └────Tolak───────────┴────▶ Ditolak   (wajib alasan ≥ 5 karakter)
+```
+
+Selesai dan Ditolak bersifat final: tidak ada tombol keputusan lagi, dan
+Security Rules menolak perubahan status dari kedua keadaan itu. Alasannya
+sederhana — keputusan yang sudah diumumkan ke pemohon tidak boleh berubah
+diam-diam.
+
+Alasan penolakan tampil kembali di halaman Detail pemohon pada kotak
+**Catatan pengelola**, supaya ia tahu apa yang harus diperbaiki dan tidak
+mengirim ulang laporan yang sama.
+
 
 ## Pencarian dan filter di Laporan Saya
 
@@ -184,6 +240,7 @@ lib/
   firebase_options.dart         # konfigurasi project Firebase
   data/
     data_laporan.dart           # model Laporan dan Ruang, pemetaan Firestore
+    data_pengguna.dart          # model Pengguna beserta perannya
   layanan/
     auth_layanan.dart           # antarmuka autentikasi + aturan NIM jadi email
     auth_firebase.dart          # pelaksana Firebase Auth (dipakai aplikasi)
@@ -194,39 +251,51 @@ lib/
     lingkup_data.dart           # membagikan sumber data + autentikasi ke halaman
     pesan_galat.dart            # kode kesalahan Firebase jadi kalimat pengguna
   domain/
-    aturan_laporan.dart         # aturan bisnis: kepemilikan dan laporan ganda
+    aturan_laporan.dart         # aturan bisnis pemohon: kepemilikan, laporan ganda
+    aturan_keputusan.dart       # aturan bisnis admin: transisi status, alasan tolak
   pages/
     cek_status_login.dart       # gerbang status login (StreamBuilder)
+    gerbang_peran.dart          # memilih antarmuka pemohon atau admin
     login_page.dart             # H1 Login, dua mode: Masuk dan Daftar
     halaman_konfigurasi.dart    # petunjuk bila Firebase belum disiapkan
-    halaman_utama.dart          # NavigationBar / NavigationRail
+    halaman_utama.dart          # kerangka pemohon: NavigationBar / NavigationRail
+    halaman_admin.dart          # kerangka admin: Ringkasan, Persetujuan, Ruang
     beranda_page.dart           # H2 Beranda
     form_laporan_page.dart      # H3 Form Laporan, dipakai untuk tambah dan ubah
     laporan_saya_page.dart      # H4 Laporan Saya
     detail_laporan_page.dart    # H5 Detail Laporan, dengan menu Ubah/Hapus
+    admin/
+      bilah_admin.dart          # AppBar bersama tiga layar pengelola
+      ringkasan_bisnis_page.dart # A1 KPI bisnis dan utilisasi ruang
+      persetujuan_page.dart     # A2 antrean keputusan
+      kelola_ruang_page.dart    # A3 sakelar ketersediaan ruang
   theme/
     app_theme.dart              # palet, jarak, dan tema Material 3
   utils/
     filter_laporan.dart         # penyaring dan penghitung laporan, fungsi murni
+    metrik_bisnis.dart          # KPI bisnis, fungsi murni yang dapat di-unit-test
   widgets/
-    keadaan_kosong.dart         # komponen keadaan kosong yang dipakai ulang
-    label_status.dart           # chip status Menunggu / Diproses / Selesai
+    keadaan_kosong.dart         # komponen keadaan kosong dan galat, dipakai ulang
+    label_status.dart           # chip status Menunggu / Diproses / Selesai / Ditolak
     gerak.dart                  # animasi masuk, angka berjalan, kartu angkat
 test/
-  widget_test.dart              # 54 test: 37 widget + 17 unit (akun, sesi, login, form, cari, CRUD)
+  widget_test.dart              # 70 test: 53 widget + 17 unit (akun, sesi, login, form, cari, CRUD, peran)
   filter_laporan_test.dart      # 16 unit test penyaring, tanpa membangun widget
+  metrik_bisnis_test.dart       # 16 unit test KPI dan aturan keputusan
 docs/
   PLAN.md                       # spesifikasi, aturan bisnis, arsitektur, milestone
   ARTEFAK_UTS.md                # artefak Discover & Design + tabel ketertelusuran
   UI_SPEC.md                    # token warna, tipografi, komponen, ambang tata letak
-  FIREBASE_SETUP.md             # memasang Firebase dari nol
+  FIREBASE_SETUP.md             # memasang Firebase dari nol, termasuk menetapkan admin
   CATATAN_MODUL.md              # penyimpangan dari modul, beserta alasannya
   PROGRESS.md                   # catatan kemajuan per tugas
+  BUG_LOG.md                    # 4 bug jalur gagal, prioritas P0/P1/P2
   proposal-uts.html             # proposal UTS (sumber)
   Proposal-UTS-LaporKampus.pdf  # proposal UTS (cetak)
   tabel-uji-login.md            # 9 kasus uji login
   tabel-uji-crud.md             # 11 kasus uji Firestore dan CRUD
   tabel-uji-minggu-13.md        # 13 kasus uji pencarian, filter, tata letak responsif
+  tabel-uji-minggu-15.md        # 14 kasus uji multi-role, KPI, dan persetujuan
   screenshot-*.png              # tangkapan layar untuk README
 assets/
   gambar/kampus.jpg             # foto gerbang kampus (tidak lagi dipakai sebagai latar)
@@ -287,7 +356,7 @@ Perintah pendukung:
 
 ```bash
 flutter analyze   # memeriksa masalah kode
-flutter test      # menjalankan 76 test tanpa menghubungi Firebase
+flutter test      # menjalankan 102 test tanpa menghubungi Firebase
 ```
 
 Bila `flutter test` gagal dengan pesan `Invalid WebSocket upgrade request`,
@@ -440,6 +509,8 @@ pakai alamat lain atau hapus akunnya di Firebase Console > Authentication > User
 | [`docs/tabel-uji-login.md`](docs/tabel-uji-login.md) | Sembilan kasus login: lima wajib dari materi Minggu 9 ditambah sesi bertahan, keluar, dan masuk ulang |
 | [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | Sebelas kasus Firestore dan CRUD: tambah, laporan ganda, ubah, hapus, kepemilikan, aturan keamanan |
 | [`docs/tabel-uji-minggu-13.md`](docs/tabel-uji-minggu-13.md) | Tiga belas kasus pencarian, filter, dan tata letak responsif: cari nama ruang, cari kata di deskripsi, filter status, gabung keduanya, kata kunci tanpa hasil, dua ukuran layar |
+| [`docs/tabel-uji-minggu-15.md`](docs/tabel-uji-minggu-15.md) | Empat belas kasus multi-role, dashboard KPI, dan persetujuan: peran menentukan antarmuka, peran tidak dapat dinaikkan sendiri, setujui, tolak wajib beralasan, catatan sampai ke pemohon, keputusan final |
+| [`docs/BUG_LOG.md`](docs/BUG_LOG.md) | Empat bug jalur gagal pada Minggu 14: layar galat tanpa jalan keluar, kondisi offline tak teruji, sapaan tidak pulih, ringkasan nol saat galat |
 
 Kolom "Hasil nyata" diisi setelah aplikasi dijalankan, apa adanya — termasuk
 bila hasilnya tidak sesuai harapan.
@@ -557,9 +628,12 @@ Instruksi memotong fotonya ada di riwayat Git.
 - Autentikasi email/password, bukan OTP telepon
 - Tanpa Cloud Functions dan payment gateway. Paket dari pub.dev dibatasi pada
   `firebase_core`, `firebase_auth`, dan `cloud_firestore`
-- Satu peran pengguna: mahasiswa. Belum ada petugas yang mengubah status
-- Status laporan hanya berubah lewat Firebase Console; aplikasi menampilkannya,
-  tetapi tidak menyediakan tombol untuk menaikkannya
+- Dua peran: pemohon dan admin. Penetapan admin dilakukan lewat Firebase
+  Console, bukan dari dalam aplikasi — itu disengaja, supaya tidak ada celah
+  *privilege escalation*
+- Belum ada notifikasi (email atau push) saat status laporan berubah; pemohon
+  melihat perubahannya ketika membuka aplikasi
+- Belum ada unggah foto kerusakan dan belum ada ekspor laporan ke PDF/Excel
 
 ## Riwayat pertemuan
 
@@ -577,6 +651,8 @@ Instruksi memotong fotonya ada di riwayat Git.
 | 10     | Cloud Firestore: koleksi `users`/`ruang`/`laporan`, stream, data master lokasi |
 | 11     | CRUD ubah dan hapus: kepemilikan dokumen, `update()` vs `set()`, aturan keamanan |
 | 13     | Pencarian, filter status berangka, tata letak responsif, unit test penyaring |
+| 14     | Pengujian empat kondisi, Bug Log P0/P1/P2, pemulihan koneksi gagal, test offline |
+| 15     | Multi-role pemohon/admin dengan RBAC tiga lapis, dashboard KPI bisnis, alur persetujuan beralasan |
 
 ## Lisensi dan penggunaan
 

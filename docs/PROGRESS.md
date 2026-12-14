@@ -23,9 +23,54 @@ Status: `selesai` · `berjalan` · `tertunda`
 | 11 | CRUD ubah/hapus | selesai | Kepemilikan, field audit, Security Rules |
 | 13 | Pencarian, filter, responsif | selesai | Saring 4 kolom, chip berangka, 70 test |
 | 14 | Pengujian & Bug Log | selesai | 4 bug jalur gagal diperbaiki, 76 test |
+| 15 | Multi-role, KPI, persetujuan | selesai | RBAC 3 lapis, 6 KPI, 102 test |
 | — | Publikasi dan perapian | selesai | `web.app`, autentikasi dapat diuji |
 
 ---
+
+## 2026-12-14 — Multi-role, dashboard bisnis, dan alur persetujuan
+
+**Status:** selesai
+
+Minggu 15 menutup celah yang paling mahal: aplikasi sebelumnya satu sisi.
+Status "Menunggu" tidak pernah diputuskan siapa pun, dan pengelola tidak
+punya data kinerja. Sekarang ada dua peran dengan antarmuka berbeda.
+
+**Data.** `users` mendapat field `peran` (`pemohon`/`admin`), `laporan`
+mendapat `catatanAdmin` dan status keempat `Ditolak`, `ruang` mendapat
+`tersedia`. Semua pembacaannya memakai nilai bawaan, jadi dokumen lama
+tetap terbaca tanpa migrasi.
+
+**RBAC tiga lapis.** `GerbangPeran` memilih antarmuka; `pastikanKeputusanSah`
+di lapisan domain menolak keputusan tidak sah; `firestore.rules` memeriksa
+peran di server lewat `adalahAdmin()`. Peran tidak dapat dipilih saat
+mendaftar — pendaftaran selalu menghasilkan `pemohon`, dan penetapan admin
+dilakukan lewat Firebase Console.
+
+**Dashboard bisnis.** `lib/utils/metrik_bisnis.dart` berisi fungsi murni
+yang menghitung empat KPI, utilisasi per ruang, dan kesehatan aset. Halaman
+tidak menghitung apa pun sendiri, sehingga angka di layar dan di laporan
+tidak mungkin berbeda cara menghitungnya.
+
+**Alur persetujuan.** Menunggu → Diproses → Selesai, atau → Ditolak dengan
+alasan minimal 5 karakter. Selesai dan Ditolak bersifat final, baik di
+lapisan domain maupun di Rules. Alasan penolakan tampil kembali di halaman
+Detail pemohon.
+
+Dua bug ditemukan saat pengujian fitur ini, keduanya di kode yang baru
+ditulis dan bukan di kode lama:
+
+- `TextEditingController` pada dialog penolakan dibuang setelah `showDialog`
+  selesai, padahal dialognya masih beranimasi menutup. Gejalanya
+  "A TextEditingController was used after being disposed", dan di aplikasi
+  sungguhan layar merah saat pengguna menekan Batal. Diperbaiki dengan
+  memindahkan dialog menjadi widget berstatus sendiri yang membuang
+  pengendalinya di `dispose()`.
+- Isi dialog meluber saat ruang layar pendek. Diperbaiki dengan
+  `SingleChildScrollView`.
+
+102 test (dari 76). `flutter analyze` bersih.
+
 
 ## 2026-12-14 — Empat bug jalur gagal dan Bug Log Minggu 14
 

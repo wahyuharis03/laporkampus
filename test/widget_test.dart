@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:laporkampus/data/data_laporan.dart';
+import 'package:laporkampus/data/data_pengguna.dart';
 import 'package:laporkampus/domain/aturan_laporan.dart';
 import 'package:laporkampus/layanan/auth_layanan.dart';
 import 'package:laporkampus/layanan/auth_memori.dart';
@@ -26,6 +27,8 @@ import 'package:laporkampus/layanan/layanan_memori.dart';
 import 'package:laporkampus/layanan/pesan_galat.dart';
 import 'package:laporkampus/main.dart';
 import 'package:laporkampus/pages/cek_status_login.dart';
+import 'package:laporkampus/pages/gerbang_peran.dart';
+import 'package:laporkampus/pages/halaman_admin.dart';
 import 'package:laporkampus/pages/halaman_konfigurasi.dart';
 import 'package:laporkampus/pages/halaman_utama.dart';
 import 'package:laporkampus/pages/login_page.dart';
@@ -76,6 +79,17 @@ Future<void> bukaLaporanSaya(WidgetTester tester) async {
   await masukKeBeranda(tester);
   await tester.tap(find.text('Laporan Saya'));
   await tester.pumpAndSettle();
+}
+
+/// Membuka kerangka pengelola langsung, tanpa melewati gerbang peran.
+///
+/// Gerbang peran diuji terpisah; pengujian alur persetujuan tidak perlu
+/// mengulang pemeriksaan peran setiap kali.
+Future<void> bukaAdmin(WidgetTester tester, {int indeksAwal = 0}) async {
+  await bukaAplikasi(
+    tester,
+    HalamanAdmin(uid: 'uji-uid', nama: 'Pengelola', indeksAwal: indeksAwal),
+  );
 }
 
 /// Mengisi kolom login lalu menekan tombol utama.
@@ -1252,6 +1266,183 @@ void main() {
       // bersumber dari stream, bukan dari penghapusan lokal yang optimistis.
       expect(layanan.semua.length, 1);
       expect(find.text('Gedung A'), findsOneWidget);
+    });
+  });
+
+  // Peran, persetujuan, dan dashboard bisnis (materi Minggu 15).
+  //
+  // Yang diuji di sini adalah lapis pertama RBAC (antarmuka) dan lapis
+  // kedua (layanan). Lapis ketiga — Security Rules — tidak dapat diuji dari
+  // Flutter, karena ia berjalan di server; isinya diperiksa manual di
+  // docs/tabel-uji-crud.md.
+  group('Multi-role dan persetujuan', () {
+    testWidgets('Gerbang peran mengarahkan pemohon ke Beranda',
+        (WidgetTester tester) async {
+      await bukaAplikasi(tester, const GerbangPeran(uid: 'uji-uid'));
+
+      expect(find.widgetWithText(AppBar, 'Beranda'), findsOneWidget);
+      // Menu pengelola tidak boleh muncul sama sekali, bukan hanya
+      // disembunyikan: pemohon tidak punya alasan melihatnya.
+      expect(find.text('Ringkasan'), findsNothing);
+    });
+
+    testWidgets('Gerbang peran mengarahkan admin ke Ringkasan Bisnis',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(peranAwal: peranAdmin);
+      await bukaAplikasi(tester, const GerbangPeran(uid: 'uji-uid'));
+
+      expect(find.widgetWithText(AppBar, 'Ringkasan Bisnis'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Beranda'), findsNothing);
+    });
+
+    testWidgets('KPI dihitung dari data nyata, bukan angka tetap',
+        (WidgetTester tester) async {
+      // Tiga laporan: satu menunggu, satu diproses, satu ditolak. Dua sudah
+      // diputuskan, satu di antaranya disetujui → 50,0%.
+      layanan = LayananMemori(
+        peranAwal: peranAdmin,
+        laporanAwal: <Laporan>[
+          contohLaporan(id: 'a'),
+          contohLaporan(id: 'b', status: statusDiproses),
+          contohLaporan(id: 'c', status: statusDitolak),
+        ],
+      );
+      await bukaAdmin(tester);
+
+      expect(find.text('Total Pengajuan'), findsOneWidget);
+      expect(find.text('Perlu Keputusan'), findsOneWidget);
+      expect(find.text('Tingkat Persetujuan'), findsOneWidget);
+      expect(find.text('50.0%'), findsOneWidget);
+      // Satu unit pada laporan Diproses (contohLaporan memakai 2 unit).
+      expect(find.text('Unit Terlayani'), findsOneWidget);
+      expect(find.text('2'), findsWidgets);
+    });
+
+    testWidgets('Belum ada keputusan ditampilkan sebagai tanda pisah',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        peranAwal: peranAdmin,
+        laporanAwal: <Laporan>[contohLaporan()],
+      );
+      await bukaAdmin(tester);
+
+      // "0%" akan terbaca sebagai "semua ditolak". Yang benar: belum ada
+      // keputusan sama sekali.
+      expect(find.text('—'), findsOneWidget);
+      expect(find.text('0.0%'), findsNothing);
+    });
+
+    testWidgets('Menekan Proses memindahkan laporan ke Diproses',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        peranAwal: peranAdmin,
+        laporanAwal: <Laporan>[contohLaporan()],
+      );
+      await bukaAdmin(tester, indeksAwal: 1);
+
+      await tester.tap(find.text('Proses'));
+      await tester.pumpAndSettle();
+
+      expect(layanan.semua.single.status, statusDiproses);
+      // Antrean Menunggu sekarang kosong, dan pesannya menjelaskan sebabnya.
+      expect(find.text('Tidak ada laporan yang menunggu'), findsOneWidget);
+    });
+
+    testWidgets('Tolak menuntut alasan minimal lima karakter',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        peranAwal: peranAdmin,
+        laporanAwal: <Laporan>[contohLaporan()],
+      );
+      await bukaAdmin(tester, indeksAwal: 1);
+
+      await tester.tap(find.text('Tolak'));
+      await tester.pumpAndSettle();
+
+      // Percobaan pertama: alasan kosong.
+      await tester.tap(find.text('Tolak laporan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Minimal 5 karakter.'), findsOneWidget);
+      expect(layanan.semua.single.status, statusMenunggu);
+
+      // Percobaan kedua: alasan cukup panjang.
+      await tester.enterText(
+        find.byType(TextField).last,
+        'Kerusakan sudah diperbaiki pekan lalu',
+      );
+      await tester.tap(find.text('Tolak laporan'));
+      await tester.pumpAndSettle();
+
+      expect(layanan.semua.single.status, statusDitolak);
+      expect(
+        layanan.semua.single.catatanAdmin,
+        'Kerusakan sudah diperbaiki pekan lalu',
+      );
+    });
+
+    testWidgets('Catatan pengelola terbaca pemohon di halaman detail',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        laporanAwal: <Laporan>[
+          contohLaporan(status: statusDitolak).salin(
+            catatanAdmin: 'Kerusakan sudah diperbaiki pekan lalu',
+          ),
+        ],
+      );
+      await bukaLaporanSaya(tester);
+      await tester.tap(find.byType(Card).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Catatan pengelola'), findsOneWidget);
+      expect(
+        find.text('Kerusakan sudah diperbaiki pekan lalu'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Laporan tanpa catatan tidak menampilkan kotak kosong',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(laporanAwal: <Laporan>[contohLaporan()]);
+      await bukaLaporanSaya(tester);
+      await tester.tap(find.byType(Card).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Catatan pengelola'), findsNothing);
+    });
+
+    testWidgets('Sakelar ruang mengubah ketersediaan aset',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(peranAwal: peranAdmin);
+      await bukaAdmin(tester, indeksAwal: 2);
+
+      expect(find.text('Tersedia'), findsWidgets);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+
+      final List<Ruang> sesudah = await layanan.ambilRuang();
+      expect(
+        sesudah.firstWhere((Ruang r) => r.idRuang == 'GEDUNG-A').tersedia,
+        isFalse,
+      );
+    });
+
+    testWidgets('Navigasi pengelola berpindah antar tiga layar',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        peranAwal: peranAdmin,
+        laporanAwal: <Laporan>[contohLaporan()],
+      );
+      await bukaAdmin(tester);
+
+      // Label 'Persetujuan' juga menjadi judul AppBar setelah dibuka, jadi
+      // ketukan diarahkan ke yang pertama — yaitu menu navigasi.
+      await tester.tap(find.text('Persetujuan').first);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Persetujuan'), findsOneWidget);
+
+      await tester.tap(find.text('Ruang').first);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Kelola Ruang'), findsOneWidget);
     });
   });
 }

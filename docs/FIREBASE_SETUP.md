@@ -87,8 +87,28 @@ diizinkan, itulah salah satu alasan hosting dipasang di Firebase.
    lalu **Publish**.
 
 Aturan itu bukan tempelan: isinya menegakkan kepemilikan dokumen, status awal
-`Menunggu`, dan tiga field audit yang tidak boleh berubah. Penjelasan tiap
-blok ada sebagai komentar di dalam berkasnya.
+`Menunggu`, tiga field audit yang tidak boleh berubah, dan sejak Minggu 15
+peran pengguna (RBAC). Penjelasan tiap blok ada sebagai komentar di dalam
+berkasnya.
+
+### Menetapkan admin
+
+Sejak Minggu 15 ada dua peran. Setiap akun baru otomatis `pemohon`, dan
+**tidak ada cara menjadi admin dari dalam aplikasi** — itu disengaja, supaya
+tidak ada celah *privilege escalation*. Menetapkan admin dilakukan sekali
+per akun, dari Console:
+
+1. Pastikan akun tersebut sudah pernah masuk, agar dokumen `users/{uid}`-nya
+   ada.
+2. Buka **Firestore Database** → koleksi `users`.
+3. Pilih dokumen yang ID-nya sama dengan UID akun (terlihat di tab
+   **Authentication**).
+4. Ubah field `peran` dari `pemohon` menjadi `admin`, lalu **Update**.
+5. Muat ulang aplikasi. Akun itu langsung masuk ke antarmuka pengelola.
+
+Untuk mengembalikannya menjadi pemohon, ubah field yang sama kembali ke
+`pemohon`. Perubahan ini tidak dapat dilakukan dari dalam aplikasi, karena
+`firestore.rules` membandingkan `peran` baru dengan nilai lamanya.
 
 ### Koleksi dibuat sendiri
 
@@ -101,8 +121,10 @@ Tidak perlu membuat koleksi secara manual. Ketiganya terbentuk saat dipakai:
 | `laporan` | Saat laporan pertama dikirim |
 
 Pengisian `ruang` hanya berjalan bila koleksinya **kosong**. Kalau suatu saat
-data master perlu diubah, ubah lewat Console, jangan menghapus koleksinya:
-aturan keamanan hanya mengizinkan `create`, bukan `update` atau `delete`.
+data master perlu diubah, ubah lewat Console, jangan menghapus koleksinya.
+Sejak Minggu 15 aturan keamanan mengizinkan pengelola mengubah **satu** field
+saja, yaitu `tersedia`; nama, gedung, dan lantai tetap hanya bisa diubah
+lewat Console.
 
 ## 6. Memasang Hosting
 
