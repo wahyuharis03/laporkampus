@@ -23,9 +23,14 @@ String pesanDariGalat(Object galat) {
         'Console > Firestore Database > Create database, lalu Publish isi '
         'firestore.rules.';
   }
+  // Kata "kepemilikan" dulu dipakai di sini dan itu menyesatkan: admin yang
+  // ditolak server mendapat kalimat yang sama, padahal ia bukan pemilik
+  // laporan dan justru berhak memutuskan. Sejak multi-role ada tiga sebab
+  // yang bisa menghasilkan kode ini, dan semuanya disebut supaya pengguna
+  // tidak menebak ke arah yang salah.
   if (teks.contains('permission-denied')) {
-    return 'Ditolak server. Security Rules kepemilikan belum di-Publish, '
-        'atau laporan ini bukan milik Anda.';
+    return 'Ditolak server. Security Rules belum di-Publish, laporan ini '
+        'bukan milik Anda, atau akun ini belum terbaca sebagai admin.';
   }
   if (teks.contains('failed-precondition')) {
     return 'Permintaan ini butuh indeks Firestore. Buka tautan pada log '

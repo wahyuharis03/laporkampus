@@ -123,7 +123,7 @@ grep -rn "firebase_auth\|cloud_firestore" lib/pages/   # harus kosong
 ### Mengapa tiga berkas per layanan
 
 Setiap layanan punya kontrak, pelaksana Firebase, dan tiruan memori. Tiruan itu
-bukan kemewahan: tanpa `LayananMemori` dan `AuthMemori`, 102 test akan
+bukan kemewahan: tanpa `LayananMemori` dan `AuthMemori`, 104 test akan
 menghubungi jaringan dan gagal. Pemisahan ini juga yang membuat alur
 masuk/keluar bisa diuji — sebelumnya tidak bisa, karena autentikasi berupa
 kelas statis.
@@ -174,7 +174,7 @@ Minggu 12 tidak tercatat karena pekan UAS tengah semester.
 - [x] Aturan keamanan Firestore, termasuk tiga field audit
 - [x] Pencarian empat kolom dan filter status berangka
 - [x] Tata letak responsif 412 / 768 / 1440 px
-- [x] 102 test tanpa menghubungi Firebase
+- [x] 104 test tanpa menghubungi Firebase
 - [x] Publikasi `web.app` dengan header cache yang benar
 - [x] Empat kondisi uji tercakup, termasuk pemulihan koneksi gagal
 - [x] Multi-role pemohon/admin dengan RBAC tiga lapis

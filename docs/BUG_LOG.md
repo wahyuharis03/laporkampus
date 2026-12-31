@@ -1,11 +1,13 @@
-# Bug Log LaporKampus — Minggu 14
+# Bug Log LaporKampus
 
 Catatan bug yang **ditemukan, diperbaiki, dan dikunci dengan test** pada
 Fase Validate. Berbeda dari tabel uji pada `docs/tabel-uji-*.md` yang
 mendokumentasikan perilaku yang benar, berkas ini mendokumentasikan
 perilaku yang **salah** beserta jejak perbaikannya.
 
-Diuji pada Flutter 3.47.7, Chrome, 14 Desember 2026.
+Diuji pada Flutter 3.47.7, Chrome, 14 Desember 2026 (BUG-01 s.d. BUG-04)
+dan 31 Desember 2026 (BUG-05, BUG-06 — ditemukan saat mencoba multi-role
+di Firebase sungguhan).
 
 ## Ringkasan
 
@@ -15,14 +17,19 @@ Diuji pada Flutter 3.47.7, Chrome, 14 Desember 2026.
 | BUG-02 | P1 · Tinggi | `lib/layanan/layanan_memori.dart` | Kondisi koneksi gagal tidak bisa diuji sama sekali |
 | BUG-03 | P2 · Sedang | `lib/pages/beranda_page.dart` | Sapaan tidak pulih setelah koneksi kembali |
 | BUG-04 | P2 · Sedang | `lib/pages/beranda_page.dart` | Ringkasan berangka nol saat galat, terbaca sebagai "belum ada laporan" |
+| BUG-05 | P0 · Memblokir | `firebase.json` | Aturan keamanan tidak pernah terkirim ke server; pemohon dan admin sama-sama ditolak |
+| BUG-06 | P2 · Sedang | `lib/layanan/pesan_galat.dart` | Penolakan server diberi kalimat "bukan milik Anda" bahkan saat yang ditolak admin |
 
 Skala prioritas mengikuti materi Minggu 14 slide 9: **P0** memblokir
 penggunaan, **P1** mengganggu alur utama tetapi masih ada jalan lain,
 **P2** mengganggu keterbacaan atau kenyamanan.
 
-Tidak ada bug P0 pada audit ini. Yang ditemukan semuanya berada di
+Audit Minggu 14 tidak menemukan P0; keempat temuan pertama semuanya di
 **jalur gagal**, bukan jalur normal — sama seperti temuan pada kode contoh
-RoomBook, yang sudah lulus 33 test tetapi tetap punya empat celah.
+RoomBook. BUG-05 yang ditemukan dua pekan kemudian adalah P0, dan ia lolos
+justru karena tidak ada test yang menyentuh berkas konfigurasi deploy:
+seluruh 102 test lulus sementara aplikasi versi terpasang menolak setiap
+penulisan.
 
 ---
 
@@ -152,6 +159,113 @@ pengguna, dan yang pertama membuat orang mengira datanya hilang.
 **Test pengunci.** `Kondisi koneksi gagal › Layar lebar tidak menampilkan
 ringkasan nol saat galat` — menguji galat pada susunan dua kolom, bukan
 hanya pada ponsel, lalu memastikan panel kembali muncul setelah pulih.
+
+---
+
+## BUG-05 · P0 · Aturan keamanan tidak pernah terkirim ke server
+
+**Berkas:** `firebase.json`
+
+**Masalah.** `firebase.json` hanya memuat bagian `hosting`. Tidak ada
+`"firestore": { "rules": "firestore.rules" }`, sehingga perintah
+
+```bash
+firebase deploy --only hosting,firestore:rules
+```
+
+yang tertulis di README dan `FIREBASE_SETUP.md` gagal dengan
+
+```
+Error: Cannot understand what targets to deploy/serve.
+No targets in firebase.json match '--only firestore:rules'.
+```
+
+Kegagalannya **diam**: hosting tetap ter-deploy, tidak ada tanda apa pun di
+aplikasi, dan yang terpasang di server tetap aturan lama dari Minggu 11.
+Dua gejala muncul bersamaan karenanya:
+
+- **Admin ditolak** saat menekan Proses — aturan lama hanya mengizinkan
+  `pelaporUid == request.auth.uid`, sedangkan admin bukan pemilik laporan
+  dan justru ingin mengubah `status`. Cabang `adalahAdmin()` belum ada di
+  server.
+- **Pemohon ditolak** saat mengirim laporan — aturan lama memakai
+  `hasOnly(['pelaporUid', ..., 'dibuatPada'])` tanpa `catatanAdmin`,
+  sedangkan `kePetaBaru()` sejak Minggu 15 selalu menulis
+  `catatanAdmin: ''`.
+
+Keduanya berakhir sebagai `permission-denied` dengan SnackBar merah yang
+sama.
+
+**Langkah reproduksi.**
+
+1. `firebase deploy --only firestore:rules` → gagal, "No targets in
+   firebase.json match".
+2. Masuk sebagai akun dengan `users/{uid}.peran == 'admin'`, buka
+   Persetujuan, tekan **Proses** pada laporan berstatus Menunggu.
+3. SnackBar merah: "Ditolak server. Security Rules belum di-Publish, atau
+   laporan ini bukan milik Anda."
+4. Keluar, masuk sebagai pemohon, isi form, tekan **Kirim**. Muncul pesan
+   merah yang sama.
+5. Firebase Console → Firestore → Rules: isinya masih aturan Minggu 11,
+   belum ada `adalahAdmin()`.
+
+**Perbaikan.** Tambahkan blok berikut ke `firebase.json` (commit
+`b9acac0`), lalu deploy ulang:
+
+```json
+"firestore": {
+  "rules": "firestore.rules"
+}
+```
+
+Hasil deploy menyebut secara eksplisit:
+
+```
++  cloud.firestore: rules file firestore.rules compiled successfully
++  firestore: released rules firestore.rules to cloud.firestore
+```
+
+Setelah itu pengiriman laporan dan keputusan admin langsung berhasil tanpa
+perlu build ulang aplikasi — yang berubah hanya sisi server.
+
+**Test pengunci.** `Konfigurasi › firebase.json mendaftarkan
+firestore.rules`. Test ini membaca `firebase.json` sebagai berkas dan
+memastikan blok `firestore.rules` ada beserta berkasnya. Sifatnya statis —
+ia tidak membuktikan aturan sudah di-Publish, hanya mencegah konfigurasi
+deploy kembali rusak diam-diam. Bukti bahwa aturan benar-benar berlaku
+tetap datang dari langkah manual di `docs/tabel-uji-minggu-15.md`.
+
+---
+
+## BUG-06 · P2 · Penolakan server disalahartikan sebagai soal kepemilikan
+
+**Berkas:** `lib/layanan/pesan_galat.dart`
+
+**Masalah.** Pemetaan `permission-denied` berbunyi "Security Rules
+**kepemilikan** belum di-Publish, atau laporan ini bukan milik Anda."
+Kalimat itu benar untuk pemohon, tetapi menyesatkan untuk admin: ia bukan
+pemilik laporan dan memang tidak seharusnya menjadi pemilik — justru
+tugasnya memutuskan laporan orang lain. Ketika BUG-05 terjadi, admin
+membaca pesan itu lalu memeriksa hal yang salah (kepemilikan laporan),
+padahal yang kurang adalah peran di dokumen `users` atau aturan yang belum
+ter-Publish.
+
+**Langkah reproduksi.**
+
+1. Pastikan `firestore.rules` belum di-Publish (atau pakai akun yang
+   `peran`-nya bukan `admin`).
+2. Masuk sebagai admin, tekan **Proses** pada laporan Menunggu.
+3. Pesan yang muncul hanya menyebut kepemilikan, tanpa menyinggung peran.
+
+**Perbaikan.** Kalimatnya kini menyebut ketiga sebab sekaligus:
+
+> Ditolak server. Security Rules belum di-Publish, laporan ini bukan milik
+> Anda, atau akun ini belum terbaca sebagai admin.
+
+**Test pengunci.** `Aturan akun › Penolakan server menyebut peran admin,
+bukan hanya kepemilikan` — memastikan ketiga sebab terbaca dalam satu
+kalimat, sehingga tidak ada lagi penolakan yang pesannya hanya menunjuk
+satu arah.
 
 ---
 

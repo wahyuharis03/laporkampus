@@ -145,7 +145,7 @@ Setiap kebutuhan → berkas pelaksana → bukti uji.
 | BR-06 Field audit | `firestore.rules` | Widget test *Perubahan tersimpan dan field audit tetap utuh*; kasus 3 `tabel-uji-crud.md` |
 | F-08 Navigasi responsif | `pages/halaman_utama.dart` | Widget test *Layar lebar memakai NavigationRail*, *Satu pohon widget, dua tata letak* |
 | F-09 Firestore | `layanan/layanan_firestore.dart` | 11 kasus di `tabel-uji-crud.md` |
-| Ketahanan koneksi gagal | `widgets/keadaan_kosong.dart`, `pages/laporan_saya_page.dart`, `pages/beranda_page.dart` | 6 widget test grup *Kondisi koneksi gagal*; 4 bug di `BUG_LOG.md` |
+| Ketahanan koneksi gagal | `widgets/keadaan_kosong.dart`, `pages/laporan_saya_page.dart`, `pages/beranda_page.dart` | 6 widget test grup *Kondisi koneksi gagal*; 4 bug jalur gagal di `BUG_LOG.md` |
 | Peran pemohon/admin | `pages/gerbang_peran.dart`, `data/data_pengguna.dart` | Widget test *Gerbang peran mengarahkan pemohon ke Beranda*, *Gerbang peran mengarahkan admin ke Ringkasan Bisnis* |
 | Keputusan pengelola | `domain/aturan_keputusan.dart`, `pages/admin/persetujuan_page.dart` | 6 unit test grup *Aturan keputusan pengelola*; widget test *Menekan Proses memindahkan laporan ke Diproses*, *Tolak menuntut alasan minimal lima karakter* |
 | Dashboard KPI | `utils/metrik_bisnis.dart`, `pages/admin/ringkasan_bisnis_page.dart` | 10 unit test grup *Metrik bisnis*; widget test *KPI dihitung dari data nyata* |

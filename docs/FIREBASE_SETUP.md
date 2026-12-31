@@ -194,6 +194,9 @@ Di browser, buka aplikasinya lalu:
 | `configuration-not-found` | Menu Authentication belum pernah dibuka | Buka sekali, lalu ulangi |
 | `unauthorized-domain` | Domain belum terdaftar | Authentication → Settings → Authorized domains |
 | `permission-denied` saat membaca | `firestore.rules` belum di-Publish | Tempel ulang, Publish |
+| `permission-denied` saat admin memutuskan laporan | Aturan lama masih terpasang, atau `peran` akun bukan `admin` | `firebase deploy --only firestore:rules`; periksa `users/{uid}.peran` |
+| `permission-denied` saat pemohon mengirim laporan | Aturan lama belum mengenal `catatanAdmin` | Sama: terbitkan `firestore.rules` terbaru |
+| `No targets in firebase.json match` saat deploy | `firebase.json` tanpa blok `firestore` | Tambahkan `"firestore": {"rules": "firestore.rules"}` |
 | `SERVICE_DISABLED` / layar berputar | Firestore belum dibuat | Firestore → Create database |
 | `failed-precondition` | Butuh indeks komposit | Buka tautan pada log, buat sekali |
 | Halaman putih setelah deploy | Cache lama | Ctrl+Shift+R; pastikan `/` ber-`no-cache` |

@@ -15,6 +15,9 @@
 // LayananFirestore dan LayananMemori — menguji keduanya berarti menguji
 // aturan yang sama dengan yang berjalan di server.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -258,9 +261,39 @@ void main() {
         'Terjadi kesalahan. Silakan coba lagi.',
       );
     });
+
+    test('Penolakan server menyebut peran admin, bukan hanya kepemilikan', () {
+      // Kalimat lama hanya menyebut "bukan milik Anda". Saat admin menekan
+      // Proses dan rules belum di-Publish, pesan itu menuntun pengguna ke
+      // arah yang salah. Tiga sebab harus terbaca dalam satu kalimat.
+      final String pesan = pesanDariGalat(
+        Exception(
+          '[cloud_firestore/permission-denied] Missing or insufficient '
+          'permissions.',
+        ),
+      );
+      expect(pesan, contains('Security Rules belum di-Publish'));
+      expect(pesan, contains('bukan milik Anda'));
+      expect(pesan, contains('admin'));
+    });
   });
 
   group('Konfigurasi', () {
+    test('firebase.json mendaftarkan firestore.rules', () {
+      // BUG-05: tanpa blok ini, perintah deploy di README gagal dengan
+      // "No targets in firebase.json match" dan aturan tidak pernah sampai
+      // ke server. Kegagalannya diam: hosting tetap ter-deploy, sehingga
+      // tidak ada tanda apa pun sampai pengguna ditolak permission-denied.
+      final Map<String, dynamic> konfigurasi =
+          jsonDecode(File('firebase.json').readAsStringSync())
+              as Map<String, dynamic>;
+      final Map<String, dynamic>? firestore =
+          konfigurasi['firestore'] as Map<String, dynamic>?;
+      expect(firestore, isNotNull);
+      expect(firestore!['rules'], 'firestore.rules');
+      expect(File(firestore['rules'] as String).existsSync(), isTrue);
+    });
+
     testWidgets('Halaman petunjuk tampil bila Firebase gagal disiapkan',
         (WidgetTester tester) async {
       await tester.pumpWidget(

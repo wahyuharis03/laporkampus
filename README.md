@@ -65,7 +65,7 @@ rancangan collection Firestore. Sumbernya ada di
 | [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | 11 kasus uji Firestore dan CRUD |
 | [`docs/tabel-uji-minggu-13.md`](docs/tabel-uji-minggu-13.md) | 13 kasus uji pencarian, filter, dan tata letak responsif |
 | [`docs/tabel-uji-minggu-15.md`](docs/tabel-uji-minggu-15.md) | 14 kasus uji multi-role, dashboard KPI, dan alur persetujuan |
-| [`docs/BUG_LOG.md`](docs/BUG_LOG.md) | 4 bug nyata yang ditemukan pada Minggu 14: prioritas P0/P1/P2, langkah reproduksi, perbaikan, test pengunci |
+| [`docs/BUG_LOG.md`](docs/BUG_LOG.md) | 6 bug nyata: prioritas P0/P1/P2, langkah reproduksi, perbaikan, test pengunci |
 
 Titik masuk yang paling berguna bila Anda baru membuka project ini:
 `PLAN.md` untuk memahami keputusan, lalu `ARTEFAK_UTS.md` §8 untuk melihat
@@ -279,7 +279,7 @@ lib/
     label_status.dart           # chip status Menunggu / Diproses / Selesai / Ditolak
     gerak.dart                  # animasi masuk, angka berjalan, kartu angkat
 test/
-  widget_test.dart              # 70 test: 53 widget + 17 unit (akun, sesi, login, form, cari, CRUD, peran)
+  widget_test.dart              # 72 test: 53 widget + 19 unit (akun, sesi, login, form, cari, CRUD, peran)
   filter_laporan_test.dart      # 16 unit test penyaring, tanpa membangun widget
   metrik_bisnis_test.dart       # 16 unit test KPI dan aturan keputusan
 docs/
@@ -289,7 +289,7 @@ docs/
   FIREBASE_SETUP.md             # memasang Firebase dari nol, termasuk menetapkan admin
   CATATAN_MODUL.md              # penyimpangan dari modul, beserta alasannya
   PROGRESS.md                   # catatan kemajuan per tugas
-  BUG_LOG.md                    # 4 bug jalur gagal, prioritas P0/P1/P2
+  BUG_LOG.md                    # 6 bug, prioritas P0/P1/P2
   proposal-uts.html             # proposal UTS (sumber)
   Proposal-UTS-LaporKampus.pdf  # proposal UTS (cetak)
   tabel-uji-login.md            # 9 kasus uji login
@@ -356,7 +356,7 @@ Perintah pendukung:
 
 ```bash
 flutter analyze   # memeriksa masalah kode
-flutter test      # menjalankan 102 test tanpa menghubungi Firebase
+flutter test      # menjalankan 104 test tanpa menghubungi Firebase
 ```
 
 Bila `flutter test` gagal dengan pesan `Invalid WebSocket upgrade request`,
@@ -510,7 +510,7 @@ pakai alamat lain atau hapus akunnya di Firebase Console > Authentication > User
 | [`docs/tabel-uji-crud.md`](docs/tabel-uji-crud.md) | Sebelas kasus Firestore dan CRUD: tambah, laporan ganda, ubah, hapus, kepemilikan, aturan keamanan |
 | [`docs/tabel-uji-minggu-13.md`](docs/tabel-uji-minggu-13.md) | Tiga belas kasus pencarian, filter, dan tata letak responsif: cari nama ruang, cari kata di deskripsi, filter status, gabung keduanya, kata kunci tanpa hasil, dua ukuran layar |
 | [`docs/tabel-uji-minggu-15.md`](docs/tabel-uji-minggu-15.md) | Empat belas kasus multi-role, dashboard KPI, dan persetujuan: peran menentukan antarmuka, peran tidak dapat dinaikkan sendiri, setujui, tolak wajib beralasan, catatan sampai ke pemohon, keputusan final |
-| [`docs/BUG_LOG.md`](docs/BUG_LOG.md) | Empat bug jalur gagal pada Minggu 14: layar galat tanpa jalan keluar, kondisi offline tak teruji, sapaan tidak pulih, ringkasan nol saat galat |
+| [`docs/BUG_LOG.md`](docs/BUG_LOG.md) | Enam bug: empat di jalur gagal (layar galat tanpa jalan keluar, kondisi offline tak teruji, sapaan tidak pulih, ringkasan nol saat galat) dan dua temuan saat uji multi-role (aturan tak terkirim karena `firebase.json`, pesan galat menyesatkan) |
 
 Kolom "Hasil nyata" diisi setelah aplikasi dijalankan, apa adanya — termasuk
 bila hasilnya tidak sesuai harapan.

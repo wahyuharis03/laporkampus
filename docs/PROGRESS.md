@@ -23,7 +23,7 @@ Status: `selesai` · `berjalan` · `tertunda`
 | 11 | CRUD ubah/hapus | selesai | Kepemilikan, field audit, Security Rules |
 | 13 | Pencarian, filter, responsif | selesai | Saring 4 kolom, chip berangka, 70 test |
 | 14 | Pengujian & Bug Log | selesai | 4 bug jalur gagal diperbaiki, 76 test |
-| 15 | Multi-role, KPI, persetujuan | selesai | RBAC 3 lapis, 6 KPI, 102 test |
+| 15 | Multi-role, KPI, persetujuan | selesai | RBAC 3 lapis, 6 KPI, 104 test |
 | — | Publikasi dan perapian | selesai | `web.app`, autentikasi dapat diuji |
 
 ---
@@ -69,7 +69,8 @@ ditulis dan bukan di kode lama:
 - Isi dialog meluber saat ruang layar pendek. Diperbaiki dengan
   `SingleChildScrollView`.
 
-102 test (dari 76). `flutter analyze` bersih.
+102 test (dari 76), lalu 104 setelah dua test pengunci BUG-05 dan
+BUG-06. `flutter analyze` bersih.
 
 
 ## 2026-12-14 — Empat bug jalur gagal dan Bug Log Minggu 14
