@@ -126,57 +126,78 @@ class _RingkasanBisnisPageState extends State<RingkasanBisnisPage> {
 
 /// Empat kartu KPI. Disusun dengan [Wrap] supaya turun menjadi dua baris
 /// pada layar sempit tanpa perlu ambang lebar sendiri.
+///
+/// Lebarnya dihitung dari ruang yang tersedia: selama masih muat dua kartu
+/// berdampingan, kartu memakai lebar tetap [_lebarKartu]; begitu ruangnya
+/// lebih sempit dari itu, kartu mengisi satu baris penuh. Tanpa aturan
+/// kedua, pada layar ponsel kartu 244 px hanya mengisi separuh lebar dan
+/// menyisakan ruang kosong di kanan yang terbaca seperti tata letak patah.
 class _BarisKpi extends StatelessWidget {
   const _BarisKpi({required this.metrik});
 
   final MetrikBisnis metrik;
 
+  static const double _lebarKartu = 244;
+  static const double _jarak = 12;
+
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: <Widget>[
-        _KartuKpi(
-          label: 'Total Pengajuan',
-          nilai: '${metrik.totalPengajuan}',
-          keterangan: 'Seluruh laporan yang pernah masuk',
-          ikon: Icons.assignment_outlined,
-          warna: maroon,
-        ),
-        _KartuKpi(
-          label: 'Perlu Keputusan',
-          nilai: '${metrik.menunggu}',
-          keterangan: 'Menunggu diproses atau ditolak',
-          ikon: Icons.pending_actions_outlined,
-          warna: warnaMenunggu,
-        ),
-        _KartuKpi(
-          label: 'Tingkat Persetujuan',
-          nilai: metrik.belumAdaKeputusan
-              ? '—'
-              : '${metrik.tingkatPersetujuan}%',
-          keterangan: metrik.belumAdaKeputusan
-              ? 'Belum ada laporan yang diputuskan'
-              : 'Dari ${metrik.diproses + metrik.selesai + metrik.ditolak} '
-                  'keputusan',
-          ikon: Icons.thumb_up_alt_outlined,
-          warna: warnaBerhasil,
-        ),
-        _KartuKpi(
-          label: 'Unit Terlayani',
-          nilai: '${metrik.unitTerlayani}',
-          keterangan: 'Unit pada laporan yang disetujui',
-          ikon: Icons.build_outlined,
-          warna: maroonCerah,
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints batas) {
+        final double lebar = batas.maxWidth < _lebarKartu * 2 + _jarak
+            ? batas.maxWidth
+            : _lebarKartu;
+        return Wrap(
+          spacing: _jarak,
+          runSpacing: _jarak,
+          children: <Widget>[
+            _KartuKpi(
+              lebar: lebar,
+              label: 'Total Pengajuan',
+              nilai: '${metrik.totalPengajuan}',
+              keterangan: 'Seluruh laporan yang pernah masuk',
+              ikon: Icons.assignment_outlined,
+              warna: maroon,
+            ),
+            _KartuKpi(
+              lebar: lebar,
+              label: 'Perlu Keputusan',
+              nilai: '${metrik.menunggu}',
+              keterangan: 'Menunggu diproses atau ditolak',
+              ikon: Icons.pending_actions_outlined,
+              warna: warnaMenunggu,
+            ),
+            _KartuKpi(
+              lebar: lebar,
+              label: 'Tingkat Persetujuan',
+              nilai: metrik.belumAdaKeputusan
+                  ? '—'
+                  : '${metrik.tingkatPersetujuan}%',
+              keterangan: metrik.belumAdaKeputusan
+                  ? 'Belum ada laporan yang diputuskan'
+                  : 'Dari ${metrik.diproses + metrik.selesai + metrik.ditolak} '
+                      'keputusan',
+              ikon: Icons.thumb_up_alt_outlined,
+              warna: warnaBerhasil,
+            ),
+            _KartuKpi(
+              lebar: lebar,
+              label: 'Unit Terlayani',
+              nilai: '${metrik.unitTerlayani}',
+              keterangan: 'Unit pada laporan yang disetujui',
+              ikon: Icons.build_outlined,
+              warna: maroonCerah,
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
 class _KartuKpi extends StatelessWidget {
   const _KartuKpi({
+    required this.lebar,
     required this.label,
     required this.nilai,
     required this.keterangan,
@@ -184,6 +205,7 @@ class _KartuKpi extends StatelessWidget {
     required this.warna,
   });
 
+  final double lebar;
   final String label;
   final String nilai;
   final String keterangan;
@@ -193,7 +215,7 @@ class _KartuKpi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 244,
+      width: lebar,
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(jarakSedang),

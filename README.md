@@ -91,6 +91,16 @@ kebutuhan mana dibuktikan oleh test yang mana.
 | --------------------- |
 | ![Pencarian tanpa hasil](docs/screenshot-laporan-tidak-cocok.png) |
 
+### Layar pengelola / admin (1440 × 900)
+
+| Ringkasan Bisnis | Persetujuan |
+| ---------------- | ----------- |
+| ![Ringkasan bisnis](docs/screenshot-ringkasan-bisnis.png) | ![Persetujuan](docs/screenshot-persetujuan.png) |
+
+| Kelola Ruang |
+| ------------ |
+| ![Kelola ruang](docs/screenshot-kelola-ruang.png) |
+
 ### Ponsel (390 × 852)
 
 Ditampilkan kecil berjajar seperti galeri, bukan satu gambar penuh per baris,
@@ -104,8 +114,15 @@ supaya halaman ini tetap enak dibaca dari ponsel.
 | :------------: | :------------: | :-------------------: | :---: |
 | <img src="docs/screenshot-detail-laporan-ponsel.png" width="150" alt="Detail Laporan di ponsel"> | <img src="docs/screenshot-keadaan-kosong-ponsel.png" width="150" alt="Keadaan kosong di ponsel"> | <img src="docs/screenshot-laporan-tidak-cocok-ponsel.png" width="150" alt="Pencarian tanpa hasil di ponsel"> | |
 
+Tiga layar pengelola, untuk peran `admin`:
+
+| Ringkasan Bisnis | Persetujuan | Kelola Ruang | |
+| :--------------: | :---------: | :----------: | :---: |
+| <img src="docs/screenshot-ringkasan-bisnis-ponsel.png" width="150" alt="Ringkasan bisnis di ponsel"> | <img src="docs/screenshot-persetujuan-ponsel.png" width="150" alt="Persetujuan di ponsel"> | <img src="docs/screenshot-kelola-ruang-ponsel.png" width="150" alt="Kelola Ruang di ponsel"> | |
+
 Semua tangkapan layar diambil dari aplikasi yang berjalan di Chrome pada
-6 Desember 2026, memakai data contoh. Tidak ada data pribadi di dalamnya.
+6 Desember 2026 (layar pemohon) dan 31 Desember 2026 (layar pengelola),
+memakai data contoh. Tidak ada data pribadi di dalamnya.
 Berkas berakhiran `-ponsel` berukuran 390 × 852 (sekitar 20–50 KB per berkas);
 sisanya 1440 × 900.
 

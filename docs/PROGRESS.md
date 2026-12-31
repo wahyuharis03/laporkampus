@@ -28,6 +28,38 @@ Status: `selesai` · `berjalan` · `tertunda`
 
 ---
 
+## 2026-12-31 — Aturan keamanan sampai ke server, layar pengelola difoto
+
+**Status:** selesai · commit `b9acac0`, `d7971ad`
+
+Multi-role sudah berjalan di kode sejak 14 Desember, tetapi baru pada
+tanggal ini dicoba di Firebase sungguhan — dan gagal. Dua temuan baru
+masuk `BUG_LOG.md`:
+
+- **BUG-05 (P0)** — `firebase.json` tidak punya blok `firestore`, sehingga
+  `firebase deploy --only hosting,firestore:rules` gagal diam-diam dan
+  aturan RBAC tidak pernah sampai ke server. Admin ditolak saat memutuskan
+  laporan, pemohon ditolak saat mengirim laporan (aturan lama belum
+  mengenal `catatanAdmin`). Diperbaiki, lalu rules di-Publish; alur
+  Pemohon → Admin → Pemohon berjalan di Firebase.
+- **BUG-06 (P2)** — pesan `permission-denied` hanya menyebut kepemilikan
+  laporan, padahal yang ditolak bisa admin. Kalimatnya kini menyebut ketiga
+  sebab.
+
+Dua test pengunci ditambahkan (`firebase.json` dan kalimat galat), sehingga
+jumlah test menjadi 104.
+
+**Tangkapan layar pengelola.** Tiga layar admin dipotret pada 1440 × 900
+dan 390 × 852 dengan harness pratinjau berparameter URL, memakai
+`LayananMemori` sehingga tidak menyentuh Firebase. README mendapat bagian
+baru untuk ketiganya.
+
+**Kartu KPI di ponsel.** Sekalian ditemukan saat memeriksa tangkapan layar:
+kartu KPI berlebar tetap 244 px, sehingga pada layar 412 px hanya mengisi
+separuh baris. Sekarang lebarnya mengikuti ruang yang tersedia.
+
+---
+
 ## 2026-12-14 — Multi-role, dashboard bisnis, dan alur persetujuan
 
 **Status:** selesai
