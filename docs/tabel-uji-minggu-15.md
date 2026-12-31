@@ -1,6 +1,7 @@
 # Tabel Uji Minggu 15 — Multi-Role, Dashboard Bisnis, dan Persetujuan
 
-Diuji pada Flutter 3.47.7, Chrome, 14 Desember 2026.
+Diuji pada Flutter 3.47.7, Chrome, 14 Desember 2026; kasus 15 dan 16
+ditambahkan 31 Desember 2026 bersama fitur pencarian antrean.
 
 Susunan kolom mengikuti modul Minggu 15: **#**, **Kasus uji**, **Langkah**,
 **Input**, **Hasil yang diharapkan**, **Hasil nyata**.
@@ -37,6 +38,8 @@ Susunan kolom mengikuti modul Minggu 15: **#**, **Kasus uji**, **Langkah**,
 | 12 | Laporan tanpa catatan | Buka Detail laporan yang belum diputuskan | — | Kotak "Catatan pengelola" **tidak** muncul | Sesuai. Widget test *Laporan tanpa catatan tidak menampilkan kotak kosong* |
 | 13 | Batal menolak | Tekan **Tolak**, lalu **Batal** | — | Dialog tertutup, status laporan tidak berubah | Sesuai setelah perbaikan. Sebelumnya `TextEditingController` dibuang saat dialog masih beranimasi menutup; lihat catatan di bawah |
 | 14 | Status tak dikenal | Ubah `status` sebuah laporan menjadi salah ketik (`Menuggu`) lewat Console | `Menuggu` | Laporan tetap dihitung pada Perlu Keputusan, tidak hilang dari dashboard | Sesuai. Unit test *Status tak dikenal dihitung sebagai menunggu* |
+| 15 | Cari laporan di antrean | Ketik nama ruang atau kata di deskripsi pada kotak cari di layar Persetujuan | `perpustakaan` | Hanya laporan yang cocok tampil; tombol aksi tetap utuh sehingga bisa langsung diputuskan; tombol silang mengembalikan seluruh daftar | Sesuai. Widget test *Pencarian menyaring antrean dan bisa dibersihkan* |
+| 16 | Pencarian tanpa hasil | Ketik kata yang tidak ada di antrean | `kata yang tidak ada` | Pesan "Tidak ada laporan yang cocok" beserta tombol **Bersihkan pencarian** — dibedakan dari "Tidak ada laporan yang menunggu" | Sesuai. Widget test *Pencarian tanpa hasil menjelaskan sebabnya dan bisa dipulihkan* |
 
 ## Catatan pengujian
 

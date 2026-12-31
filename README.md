@@ -140,7 +140,7 @@ AppBar di kiri logo profil.
 | H4   | Laporan Saya   | Must      | Daftar laporan, pencarian, filter status berangka, tata letak responsif |
 | H5   | Detail Laporan | Should    | Rincian satu laporan, dengan menu Ubah dan Hapus               |
 | A1   | Ringkasan Bisnis | Must    | Khusus admin: empat KPI, utilisasi per ruang, kesehatan aset   |
-| A2   | Persetujuan    | Must      | Khusus admin: antrean Menunggu/Diproses, setujui atau tolak    |
+| A2   | Persetujuan    | Must      | Khusus admin: antrean Menunggu/Diproses dengan pencarian, setujui atau tolak |
 | A3   | Kelola Ruang   | Should    | Khusus admin: menandai ruang sedang diperbaiki                 |
 
 Navigasi utama memakai `NavigationBar` di ponsel dan berubah menjadi  
@@ -296,7 +296,7 @@ lib/
     label_status.dart           # chip status Menunggu / Diproses / Selesai / Ditolak
     gerak.dart                  # animasi masuk, angka berjalan, kartu angkat
 test/
-  widget_test.dart              # 72 test: 53 widget + 19 unit (akun, sesi, login, form, cari, CRUD, peran)
+  widget_test.dart              # 74 test: 55 widget + 19 unit (akun, sesi, login, form, cari, CRUD, peran)
   filter_laporan_test.dart      # 16 unit test penyaring, tanpa membangun widget
   metrik_bisnis_test.dart       # 16 unit test KPI dan aturan keputusan
 docs/
@@ -373,7 +373,7 @@ Perintah pendukung:
 
 ```bash
 flutter analyze   # memeriksa masalah kode
-flutter test      # menjalankan 104 test tanpa menghubungi Firebase
+flutter test      # menjalankan 106 test tanpa menghubungi Firebase
 ```
 
 Bila `flutter test` gagal dengan pesan `Invalid WebSocket upgrade request`,

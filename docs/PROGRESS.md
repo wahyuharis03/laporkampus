@@ -23,7 +23,7 @@ Status: `selesai` · `berjalan` · `tertunda`
 | 11 | CRUD ubah/hapus | selesai | Kepemilikan, field audit, Security Rules |
 | 13 | Pencarian, filter, responsif | selesai | Saring 4 kolom, chip berangka, 70 test |
 | 14 | Pengujian & Bug Log | selesai | 4 bug jalur gagal diperbaiki, 76 test |
-| 15 | Multi-role, KPI, persetujuan | selesai | RBAC 3 lapis, 6 KPI, 104 test |
+| 15 | Multi-role, KPI, persetujuan | selesai | RBAC 3 lapis, 6 KPI, 106 test |
 | — | Publikasi dan perapian | selesai | `web.app`, autentikasi dapat diuji |
 
 ---
@@ -57,6 +57,12 @@ baru untuk ketiganya.
 **Kartu KPI di ponsel.** Sekalian ditemukan saat memeriksa tangkapan layar:
 kartu KPI berlebar tetap 244 px, sehingga pada layar 412 px hanya mengisi
 separuh baris. Sekarang lebarnya mengikuti ruang yang tersedia.
+
+**Pencarian antrean.** Layar Persetujuan mendapat kotak cari yang memakai
+ulang `saringLaporan()` dari `lib/utils/filter_laporan.dart` (lokasi,
+kategori, deskripsi, tanggal), jadi aturannya sama persis dengan pencarian
+pemohon. Daftar kosong karena kata kunci dibedakan dari antrean yang memang
+kosong. Dua widget test ditambahkan; jumlah test menjadi 106.
 
 ---
 

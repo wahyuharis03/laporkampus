@@ -38,12 +38,29 @@ class _PersetujuanPageState extends State<PersetujuanPage> {
 
   Stream<List<Laporan>>? _stream;
   String _filter = statusMenunggu;
+  String _kataKunci = '';
+  final TextEditingController _kendaliCari = TextEditingController();
   bool _sedangKirim = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _stream ??= LingkupData.of(context).layanan.streamSemuaLaporan();
+  }
+
+  @override
+  void dispose() {
+    _kendaliCari.dispose();
+    super.dispose();
+  }
+
+  void _ubahKataKunci(String nilai) {
+    setState(() => _kataKunci = nilai);
+  }
+
+  void _bersihkanPencarian() {
+    _kendaliCari.clear();
+    setState(() => _kataKunci = '');
   }
 
   void _cobaLagi() {
@@ -128,7 +145,11 @@ class _PersetujuanPageState extends State<PersetujuanPage> {
           final List<Laporan> hasil = saringLaporan(
             semua,
             status: _filter,
+            kataKunci: _kataKunci,
           );
+          // Dipakai untuk membedakan "memang belum ada yang menunggu" dari
+          // "ada, tetapi tidak cocok dengan kata kunci".
+          final bool adaKunci = rapikanKataKunci(_kataKunci).isNotEmpty;
 
           return Center(
             child: ConstrainedBox(
@@ -146,6 +167,27 @@ class _PersetujuanPageState extends State<PersetujuanPage> {
                           style: TextStyle(
                             fontSize: 13,
                             color: teksSekunder,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _kendaliCari,
+                          onChanged: _ubahKataKunci,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText:
+                                'Cari lokasi, kategori, atau deskripsi',
+                            prefixIcon: const Icon(Icons.search, size: 20),
+                            isDense: true,
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 14),
+                            suffixIcon: _kataKunci.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Bersihkan pencarian',
+                                    icon: const Icon(Icons.close, size: 18),
+                                    onPressed: _bersihkanPencarian,
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -173,20 +215,32 @@ class _PersetujuanPageState extends State<PersetujuanPage> {
                   ),
                   Expanded(
                     child: hasil.isEmpty
-                        ? KeadaanKosong(
-                            ikon: Icons.done_all_outlined,
-                            pesan: _filter == statusMenunggu
-                                ? 'Tidak ada laporan yang menunggu'
-                                : 'Tidak ada laporan pada status ini',
-                            petunjuk: _filter == statusMenunggu
-                                ? 'Semua laporan yang masuk sudah diputuskan.'
-                                : 'Pilih status lain untuk melihat laporan '
-                                    'lainnya.',
-                            labelAksi: _filter == semuaStatus ? null : 'Lihat semua',
-                            onAksi: _filter == semuaStatus
-                                ? null
-                                : () => setState(() => _filter = semuaStatus),
-                          )
+                        ? (adaKunci
+                            ? KeadaanKosong(
+                                ikon: Icons.search_off_outlined,
+                                pesan: 'Tidak ada laporan yang cocok',
+                                petunjuk: 'Coba kata kunci lain, atau ubah '
+                                    'status di atas.',
+                                labelAksi: 'Bersihkan pencarian',
+                                onAksi: _bersihkanPencarian,
+                              )
+                            : KeadaanKosong(
+                                ikon: Icons.done_all_outlined,
+                                pesan: _filter == statusMenunggu
+                                    ? 'Tidak ada laporan yang menunggu'
+                                    : 'Tidak ada laporan pada status ini',
+                                petunjuk: _filter == statusMenunggu
+                                    ? 'Semua laporan yang masuk sudah '
+                                        'diputuskan.'
+                                    : 'Pilih status lain untuk melihat '
+                                        'laporan lainnya.',
+                                labelAksi:
+                                    _filter == semuaStatus ? null : 'Lihat semua',
+                                onAksi: _filter == semuaStatus
+                                    ? null
+                                    : () =>
+                                        setState(() => _filter = semuaStatus),
+                              ))
                         : ListView.separated(
                             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                             itemCount: hasil.length,

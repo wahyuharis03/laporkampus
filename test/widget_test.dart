@@ -1459,6 +1459,63 @@ void main() {
       );
     });
 
+    testWidgets('Pencarian menyaring antrean dan bisa dibersihkan',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        peranAwal: peranAdmin,
+        laporanAwal: <Laporan>[
+          contohLaporan(id: 'a', lokasi: 'Gedung A'),
+          contohLaporan(
+            id: 'b',
+            lokasi: 'Perpustakaan 1',
+            kategori: 'Furnitur',
+            ruangId: 'PERPUS-1',
+          ),
+        ],
+      );
+      await bukaAdmin(tester, indeksAwal: 1);
+
+      expect(find.text('Gedung A'), findsOneWidget);
+      expect(find.text('Perpustakaan 1'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, 'perpustakaan');
+      await tester.pumpAndSettle();
+
+      // Yang tidak cocok hilang, yang cocok tetap ada — dan tetap bisa
+      // diputuskan karena kartunya utuh, bukan sekadar tersaring tampilannya.
+      expect(find.text('Gedung A'), findsNothing);
+      expect(find.text('Perpustakaan 1'), findsOneWidget);
+      expect(find.text('Proses'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Bersihkan pencarian'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gedung A'), findsOneWidget);
+      expect(find.text('Perpustakaan 1'), findsOneWidget);
+    });
+
+    testWidgets('Pencarian tanpa hasil menjelaskan sebabnya dan bisa dipulihkan',
+        (WidgetTester tester) async {
+      layanan = LayananMemori(
+        peranAwal: peranAdmin,
+        laporanAwal: <Laporan>[contohLaporan()],
+      );
+      await bukaAdmin(tester, indeksAwal: 1);
+
+      await tester.enterText(find.byType(TextField).first, 'kata yang tidak ada');
+      await tester.pumpAndSettle();
+
+      // Bedakan dari "belum ada yang menunggu": kalau pesannya sama, admin
+      // mengira antrean sudah kosong padahal hanya kata kuncinya meleset.
+      expect(find.text('Tidak ada laporan yang cocok'), findsOneWidget);
+      expect(find.text('Tidak ada laporan yang menunggu'), findsNothing);
+
+      await tester.tap(find.text('Bersihkan pencarian'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gedung A'), findsOneWidget);
+    });
+
     testWidgets('Navigasi pengelola berpindah antar tiga layar',
         (WidgetTester tester) async {
       layanan = LayananMemori(
