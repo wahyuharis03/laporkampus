@@ -161,7 +161,7 @@ otomatis atau kasus uji manual yang hasilnya dicatat.
 
 | Kebutuhan | Alasan |
 | --------- | ------ |
-| Dashboard petugas Sarpras | Peran kedua menuntut aturan akses berbeda; di luar cakupan |
+| Dashboard petugas Sarpras | Peran kedua menuntut aturan akses berbeda; di luar cakupan **UTS** — dikerjakan Minggu 15 sebagai F-11 |
 | Notifikasi otomatis | Butuh Cloud Functions; tidak tersedia di paket Spark |
 | Unggah foto | Butuh Firebase Storage dan aturan tambahan; ditunda |
 | Peta lokasi | Lokasi kampus kecil dan sudah dikenal; peta menambah beban tanpa manfaat |

@@ -55,7 +55,7 @@ Status per Desember 2026. Kolom terakhir menunjuk berkas pelaksana.
 | F-08 | Navigasi responsif: NavigationBar → NavigationRail | Should | Selesai | `pages/halaman_utama.dart` |
 | F-09 | Penyimpanan permanen di Cloud Firestore | Must (UAS) | Selesai | `layanan/layanan_firestore.dart` |
 | F-10 | Unggah foto kerusakan | Could | Belum | — |
-| F-11 | Dashboard petugas Sarpras dan perubahan status | Could | Di luar cakupan | — |
+| F-11 | Dashboard pengelola dan perubahan status (multi-role) | Must (UAS) | Selesai | `pages/halaman_admin.dart`, `utils/metrik_bisnis.dart` |
 | F-12 | Notifikasi otomatis saat status berubah | Could | Di luar cakupan | — |
 
 ## 4. Aturan bisnis
@@ -181,7 +181,6 @@ Minggu 12 tidak tercatat karena pekan UAS tengah semester.
 - [x] Dashboard KPI bisnis dari fungsi murni yang di-unit-test
 - [x] Alasan penolakan wajib, terbaca kembali oleh pemohon
 - [ ] Unggah foto kerusakan (F-10)
-- [ ] Dashboard petugas Sarpras (F-11)
 
 ## 9. Batasan yang diakui
 

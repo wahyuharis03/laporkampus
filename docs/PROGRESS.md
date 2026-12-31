@@ -269,6 +269,5 @@ Inisialisasi project, tema style guide, data simulasi, Lima halaman
 | Item | Sebab | Rencana |
 | ---- | ----- | ------- |
 | Unggah foto kerusakan (F-10) | Butuh Firebase Storage; kuota dan aturan tambahan | Setelah UAS |
-| Dashboard petugas Sarpras (F-11) | Di luar cakupan mata kuliah | Tidak dikerjakan |
 | Validasi ke pengguna | Belum ada waktu dan akses ke tim Sarpras | Setelah UAS |
 | Indeks komposit | Sengaja dihindari; pengurutan di klien | Bila data membesar |
